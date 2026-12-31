@@ -1,51 +1,81 @@
 /* =====================================================================
-   AURA — Cosmic Command Center  |  script.js
-   Particle field · Parallax · 3D tilt · Focused feature set
+   AURA — Dusk Courtyard Concrete  |  script.js
+   Preserves all existing chrome.storage.local keys verbatim:
+   - aura_user
+   - aura_favs
+   - aura_notes ({ id, title, body, cr, up, ... })
+   - cache_weather_cache / cache_weather_cache_ip
+   Adds only non-destructive key: aura_notes_masked (default true)
    ===================================================================== */
 (function () {
   'use strict';
 
-  /* ─── Storage ─── */
+  /* ─── Storage (non-destructive wrapper) ─── */
   const Store = {
     _c: typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local,
     async get(k) {
       if (this._c) {
         try {
-          return new Promise(r => {
-            chrome.storage.local.get([k], d => {
+          return new Promise(resolve => {
+            chrome.storage.local.get([k], data => {
               if (chrome.runtime?.lastError) {
-                console.warn("Storage read error:", chrome.runtime.lastError);
-                r(null);
+                console.warn('Storage read error:', chrome.runtime.lastError);
+                resolve(null);
               } else {
-                r(d ? d[k] : null);
+                resolve(data && k in data ? data[k] : null);
               }
             });
           });
-        } catch (e) {
-          console.warn("Storage API inaccessible:", e);
+        } catch (err) {
+          console.warn('Storage API inaccessible:', err);
           return null;
         }
       }
-      try { return JSON.parse(localStorage.getItem(k)); } catch { return localStorage.getItem(k); }
+      try {
+        const raw = localStorage.getItem(k);
+        return raw === null ? null : JSON.parse(raw);
+      } catch {
+        return localStorage.getItem(k);
+      }
     },
     async set(k, v) {
       if (this._c) {
         try {
-          return new Promise(r => {
+          return new Promise(resolve => {
             chrome.storage.local.set({ [k]: v }, () => {
               if (chrome.runtime?.lastError) {
-                console.warn("Storage write error:", chrome.runtime.lastError);
+                console.warn('Storage write error:', chrome.runtime.lastError);
               }
-              r();
+              resolve();
             });
           });
-        } catch (e) {
-          console.warn("Storage API inaccessible:", e);
+        } catch (err) {
+          console.warn('Storage API inaccessible:', err);
           return;
         }
       }
       localStorage.setItem(k, JSON.stringify(v));
     }
+  };
+
+  /* ─── SVG Icons (consistent 1.75px stroke) ─── */
+  const ICONS = {
+    eye: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    eyeOff: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',
+    copy: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    check: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+    edit: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    close: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+    plus: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+    globe: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+    sun: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>',
+    cloudSun: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2M4.93 4.93l1.41 1.41M20 12h2M17.66 6.34l1.41-1.41M16 12a4 4 0 0 0-7.75-1.35"/><path d="M17.5 19H7a4 4 0 1 1 .9-7.9 5.5 5.5 0 0 1 10.6 1.9A3 3 0 0 1 17.5 19z"/></svg>',
+    cloud: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H7a4 4 0 1 1 .9-7.9 5.5 5.5 0 0 1 10.6 1.9A3 3 0 0 1 17.5 19z"/></svg>',
+    rain: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 15H7a4 4 0 1 1 .9-7.9 5.5 5.5 0 0 1 10.6 1.9A3 3 0 0 1 17.5 15z"/><line x1="9" y1="18" x2="8" y2="21"/><line x1="13" y1="18" x2="12" y2="21"/><line x1="17" y1="18" x2="16" y2="21"/></svg>',
+    storm: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 15H7a4 4 0 1 1 .9-7.9 5.5 5.5 0 0 1 10.6 1.9A3 3 0 0 1 17.5 15z"/><polyline points="13 15 10 19 13.5 19 11.5 22"/></svg>',
+    fog: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="6" y1="13" x2="18" y2="13"/><line x1="3" y1="17" x2="21" y2="17"/></svg>',
+    snow: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="12" y1="3" x2="12" y2="21"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"/><line x1="18.4" y1="5.6" x2="5.6" y2="18.4"/></svg>',
+    moon: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
   };
 
   /* ─── Helpers ─── */
@@ -56,8 +86,7 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;')
-      .replace(/`/g, '&#96;');
+      .replace(/'/g, '&#039;');
   }
 
   function uid() {
@@ -79,621 +108,909 @@
     }
   }
 
+  function hashWidth(str, minPct, maxPct) {
+    let h = 0;
+    const s = String(str || 'note');
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return minPct + (h % (maxPct - minPct));
+  }
+
   /* ─── DOM ─── */
   const $ = s => document.querySelector(s);
   const DOM = {
-    canvas:         $('#particle-canvas'),
-    onboardOvl:     $('#onboarding-overlay'),
-    onboardName:    $('#onboarding-name'),
-    onboardSave:    $('#onboarding-save'),
-    greeting:       $('#greeting'),
-    heroName:       $('#hero-name'),
-    clockHM:        $('#clock-hm'),
-    clockSec:       $('#clock-sec'),
-    clockAMPM:      $('#clock-ampm'),
-    dayName:        $('#day-name'),
-    fullDate:       $('#full-date'),
-    searchInput:    $('#search-input'),
-    searchResults:  $('#search-results'),
-    favTrack:       $('#favorites-track'),
-    notesList:      $('#notes-list'),
-    notesEmpty:     $('#notes-empty'),
-    addNoteBtn:     $('#add-note-btn'),
-    noteOvl:        $('#note-modal-overlay'),
-    noteTitle:      $('#note-modal-title'),
-    noteTitleIn:    $('#note-title-input'),
-    noteBodyIn:     $('#note-body-input'),
-    noteCancel:     $('#note-modal-cancel'),
-    noteSave:       $('#note-modal-save'),
-    noteDelete:     $('#note-modal-delete'),
-    jokeSetup:      $('#joke-setup'),
-    jokePunch:      $('#joke-punchline'),
-    jokeRefresh:    $('#joke-refresh'),
-    weatherIcon:    $('#weather-icon'),
-    weatherTemp:    $('#weather-temp'),
-    weatherCity:    $('#weather-city'),
-    favOvl:         $('#fav-modal-overlay'),
-    favTitle:       $('#fav-modal-title'),
-    favNameIn:      $('#fav-name-input'),
-    favUrlIn:       $('#fav-url-input'),
-    favCancel:      $('#fav-modal-cancel'),
-    favSave:        $('#fav-modal-save'),
-    settingsBtn:    $('#settings-btn'),
-    settingsOvl:    $('#settings-modal-overlay'),
-    settingsName:   $('#settings-name'),
-    settingsCancel: $('#settings-cancel'),
-    settingsSave:   $('#settings-save'),
+    weatherIcon:   $('#weather-icon'),
+    weatherTemp:   $('#weather-temp'),
+    weatherCity:   $('#weather-city'),
+    greeting:      $('#greeting'),
+    heroName:      $('#hero-name'),
+    settingsBtn:   $('#settings-btn'),
 
-    // Settings Extensions
-    aiModelSelect:  $('#settings-ai-model'),
-    customModelCon: $('#custom-model-container'),
-    customModelIn:  $('#settings-custom-model'),
-    orKeyIn:        $('#settings-or-key'),
+    arcProgress:   $('#arc-progress'),
+    arcMarker:     $('#arc-marker'),
+    arcHalo:       $('#arc-marker-halo'),
+    arcStart:      $('#arc-start-label'),
+    arcPhase:      $('#arc-phase-label'),
+    arcEnd:        $('#arc-end-label'),
 
-    // AI Chat Drawer (Comet)
-    aiDrawer:       $('#ai-drawer'),
-    aiClearBtn:     $('#ai-clear-btn'),
-    aiCloseBtn:     $('#ai-close-btn'),
-    aiModelSelectDr:$('#ai-drawer-model-select'),
-    aiChatMsgs:     $('#ai-chat-messages'),
-    aiChatIn:       $('#ai-chat-input'),
-    aiChatSend:     $('#ai-chat-send'),
+    clockHM:       $('#clock-hm'),
+    clockSec:      $('#clock-sec'),
+    clockAMPM:     $('#clock-ampm'),
+    dayName:       $('#day-name'),
+    fullDate:      $('#full-date'),
+
+    searchInput:   $('#search-input'),
+    searchResults: $('#search-results'),
+
+    favTrack:      $('#favorites-track'),
+
+    notesCount:    $('#notes-count'),
+    notesList:     $('#notes-list'),
+    notesEmpty:    $('#notes-empty'),
+    notesEmptyAdd: $('#notes-empty-add'),
+    addNoteBtn:    $('#add-note-btn'),
+    toggleMaskBtn: $('#toggle-mask-btn'),
+    maskIcon:      $('#mask-icon'),
+    maskLabel:     $('#mask-label'),
+
+    jokeSetup:     $('#joke-setup'),
+    jokePunch:     $('#joke-punchline'),
+    jokeRefresh:   $('#joke-refresh'),
+    jokeCategory:  $('#joke-category'),
+
+    toast:         $('#toast'),
+
+    onboardDlg:    $('#onboarding-dialog'),
+    onboardForm:   $('#onboarding-form'),
+    onboardName:   $('#onboarding-name'),
+
+    favDlg:        $('#fav-dialog'),
+    favForm:       $('#fav-form'),
+    favTitle:      $('#fav-dialog-title'),
+    favNameIn:     $('#fav-name-input'),
+    favUrlIn:      $('#fav-url-input'),
+    favError:      $('#fav-error'),
+    favCancelBtn:  $('#fav-cancel-btn'),
+
+    noteDlg:       $('#note-dialog'),
+    noteForm:      $('#note-form'),
+    noteTitle:     $('#note-dialog-title'),
+    noteTitleIn:   $('#note-title-input'),
+    noteBodyIn:    $('#note-body-input'),
+    noteMetaInfo:  $('#note-meta-info'),
+    noteCopyBtn:   $('#note-modal-copy'),
+    noteDeleteBtn: $('#note-delete-btn'),
+    noteCancelBtn: $('#note-cancel-btn'),
+
+    settingsDlg:      $('#settings-dialog'),
+    settingsForm:     $('#settings-form'),
+    settingsName:     $('#settings-name'),
+    settingsMaskDef:  $('#settings-mask-default'),
+    settingsCancelBtn:$('#settings-cancel-btn')
   };
 
   /* ─── State ─── */
   let userName = '';
   let favorites = [];
   let notes = [];
+  let notesMaskedByDefault = true;
+  const revealedNoteIds = new Set();
+
   let editFavIdx = -1;
   let editNoteId = null;
+  let deleteConfirmTimer = null;
+  let deleteArmed = false;
+  let toastTimer = null;
+  let punchTimer = null;
+  let srIdx = -1;
 
-  // Aura Extended State
-  let orKey = '';
-  let aiModel = 'google/gemini-2.5-flash';
-  let customModelName = '';
-  let aiChatHistory = [];
-  let aiAbortController = null;
+  /* ─── Dialog Light-Dismiss Fallback (for browsers without closedBy) ─── */
+  function setupDialogs() {
+    document.querySelectorAll('[data-close-dialog]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const dlg = document.getElementById(btn.dataset.closeDialog);
+        if (dlg && dlg.open) dlg.close('cancel');
+      });
+    });
 
+    // Clear returnValue cleanly on close so stale values never leak
+    document.querySelectorAll('dialog.aura-dialog').forEach(dlg => {
+      dlg.addEventListener('close', () => {
+        dlg.returnValue = '';
+      });
+    });
 
-  /* =================================================================
-     PARTICLE FIELD
-     ================================================================= */
-  class ParticleField {
-    constructor(canvas) {
-      this.c = canvas;
-      this.ctx = canvas.getContext('2d');
-      this.particles = [];
-      this.mouse = { x: -9999, y: -9999 };
-      this.mouseActive = false;
-      this.colors = [
-        'rgba(0,212,255,',   // cyan
-        'rgba(168,85,247,',  // violet
-        'rgba(244,114,182,', // pink
-        'rgba(96,165,250,',  // blue
-        'rgba(52,211,153,',  // emerald
-      ];
-      this._resize();
-      this._spawn();
-      this._bindEvents();
-      this._loop();
-    }
-
-    _resize() {
-      this.w = this.c.width = window.innerWidth;
-      this.h = this.c.height = window.innerHeight;
-    }
-
-    _spawn() {
-      const count = Math.min(Math.floor((this.w * this.h) / 11000), 200);
-      this.particles = [];
-      for (let i = 0; i < count; i++) {
-        this.particles.push({
-          x:  Math.random() * this.w,
-          y:  Math.random() * this.h,
-          vx: (Math.random() - 0.5) * 0.25,
-          vy: (Math.random() - 0.5) * 0.25,
-          sz: Math.random() * 1.8 + 0.5,
-          col: this.colors[Math.floor(Math.random() * this.colors.length)],
-          op:  Math.random() * 0.45 + 0.15,
-          ps:  Math.random() * 0.018 + 0.004,
-          po:  Math.random() * Math.PI * 2,
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const isOutside = (e, dlg) => {
+        const r = dlg.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      document.querySelectorAll('dialog[closedby="any"]').forEach(dlg => {
+        let pressedOutside = false;
+        dlg.addEventListener('pointerdown', e => {
+          pressedOutside = isOutside(e, dlg);
         });
-      }
-    }
-
-    _bindEvents() {
-      window.addEventListener('resize', () => { this._resize(); this._spawn(); });
-      document.addEventListener('mousemove', e => {
-        this.mouse.x = e.clientX;
-        this.mouse.y = e.clientY;
-        this.mouseActive = true;
+        dlg.addEventListener('pointerup', e => {
+          if (pressedOutside && isOutside(e, dlg)) dlg.close('backdrop');
+        });
       });
-      document.addEventListener('mouseleave', () => { this.mouseActive = false; });
     }
 
-    _loop() {
-      this.ctx.clearRect(0, 0, this.w, this.h);
-      const t = performance.now() * 0.001;
-
-      for (const p of this.particles) {
-        p.x += p.vx;
-        p.y += p.vy;
-
-        if (p.x < -10) p.x = this.w + 10;
-        if (p.x > this.w + 10) p.x = -10;
-        if (p.y < -10) p.y = this.h + 10;
-        if (p.y > this.h + 10) p.y = -10;
-
-        // Mouse repulsion
-        if (this.mouseActive) {
-          const dx = p.x - this.mouse.x;
-          const dy = p.y - this.mouse.y;
-          const d = Math.sqrt(dx * dx + dy * dy);
-          if (d < 140 && d > 0) {
-            const force = (140 - d) / 140 * 0.6;
-            p.x += (dx / d) * force;
-            p.y += (dy / d) * force;
-          }
-        }
-
-        const pulse = Math.sin(t * p.ps * 10 + p.po) * 0.12 + p.op;
-        this.ctx.beginPath();
-        this.ctx.arc(p.x, p.y, p.sz, 0, Math.PI * 2);
-        this.ctx.fillStyle = p.col + Math.max(0.05, pulse).toFixed(3) + ')';
-        this.ctx.fill();
-      }
-
-      // Constellation lines near mouse
-      if (this.mouseActive) {
-        const near = [];
-        for (const p of this.particles) {
-          const dx = p.x - this.mouse.x;
-          const dy = p.y - this.mouse.y;
-          if (dx * dx + dy * dy < 50000) near.push(p);
-        }
-        this.ctx.lineWidth = 0.5;
-        for (let i = 0; i < near.length; i++) {
-          for (let j = i + 1; j < near.length; j++) {
-            const a = near[i], b = near[j];
-            const dx = a.x - b.x, dy = a.y - b.y;
-            const d2 = dx * dx + dy * dy;
-            if (d2 < 14000) {
-              const alpha = (1 - d2 / 14000) * 0.1;
-              this.ctx.strokeStyle = `rgba(0,212,255,${alpha.toFixed(3)})`;
-              this.ctx.beginPath();
-              this.ctx.moveTo(a.x, a.y);
-              this.ctx.lineTo(b.x, b.y);
-              this.ctx.stroke();
-            }
-          }
-        }
-      }
-
-      requestAnimationFrame(() => this._loop());
-    }
-  }
-
-  /* =================================================================
-     PARALLAX ENGINE
-     ================================================================= */
-  const parallax = {
-    tx: 0, ty: 0, cx: 0, cy: 0,
-    layers: [],
-
-    init() {
-      this.layers = document.querySelectorAll('[data-depth]');
-      document.addEventListener('mousemove', e => {
-        const hw = window.innerWidth / 2;
-        const hh = window.innerHeight / 2;
-        this.tx = (e.clientX - hw) / hw;
-        this.ty = (e.clientY - hh) / hh;
-      });
-      this._tick();
-    },
-
-    _tick() {
-      this.cx += (this.tx - this.cx) * 0.04;
-      this.cy += (this.ty - this.cy) * 0.04;
-
-      this.layers.forEach(el => {
-        const f = parseFloat(el.dataset?.depth || el.getAttribute('data-depth')) || 0;
-        const x = this.cx * f * 12;
-        const y = this.cy * f * 10;
-        el.style.transform = `translate(${x}px, ${y}px)`;
-      });
-
-      requestAnimationFrame(() => this._tick());
-    }
-  };
-
-  /* =================================================================
-     3D TILT (Favorites)
-     ================================================================= */
-  function attachTilt(card) {
-    card.addEventListener('mousemove', e => {
-      const r = card.getBoundingClientRect();
-      const nx = (e.clientX - r.left) / r.width;
-      const ny = (e.clientY - r.top) / r.height;
-      const ry = (nx - 0.5) * 22;
-      const rx = (ny - 0.5) * -22;
-      card.style.transform = `perspective(600px) rotateX(${rx}deg) rotateY(${ry}deg) scale(1.1)`;
-    });
-    card.addEventListener('mouseleave', () => {
-      card.style.transform = '';
+    // Prevent Escape from bypassing onboarding when no name is saved
+    DOM.onboardDlg.addEventListener('cancel', e => {
+      if (!userName) e.preventDefault();
     });
   }
 
+  /* ─── Toast ─── */
+  function showToast(message) {
+    DOM.toast.textContent = message;
+    DOM.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      DOM.toast.classList.remove('show');
+    }, 2100);
+  }
+
+  /* ─── Clipboard Helper ─── */
+  async function copyText(text, label = 'Copied to clipboard') {
+    const value = String(text ?? '');
+    try {
+      await navigator.clipboard.writeText(value);
+      showToast(label);
+      return true;
+    } catch {
+      // Fallback for restricted contexts
+      const ta = document.createElement('textarea');
+      ta.value = value;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(label);
+        return true;
+      } catch {
+        showToast('Copy failed — select text manually');
+        return false;
+      } finally {
+        ta.remove();
+      }
+    }
+  }
+
+  /* ─── Subtle Obsidian Pointer Spotlight (60fps smooth) ─── */
+  function setupSpotlight() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let tx = 50, ty = 40, cx = 50, cy = 40, raf = null;
+
+    const tick = () => {
+      cx += (tx - cx) * 0.08;
+      cy += (ty - cy) * 0.08;
+      document.documentElement.style.setProperty('--mx', `${cx.toFixed(2)}%`);
+      document.documentElement.style.setProperty('--my', `${cy.toFixed(2)}%`);
+      if (Math.abs(tx - cx) > 0.05 || Math.abs(ty - cy) > 0.05) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        raf = null;
+      }
+    };
+
+    document.addEventListener('pointermove', e => {
+      tx = (e.clientX / window.innerWidth) * 100;
+      ty = (e.clientY / window.innerHeight) * 100;
+      if (!raf) raf = requestAnimationFrame(tick);
+    }, { passive: true });
+  }
+
   /* =================================================================
-     CLOCK + GREETING
+     CLOCK, GREETING & MINIMAL ORBITAL TIME ARC
      ================================================================= */
   const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 
+  const ARC_CX = 270;
+  const ARC_CY = 250;
+  const ARC_R = 222;
+  const ARC_LEN = Math.PI * ARC_R;
+
   function greetText(h) {
-    if (h >= 5 && h < 12) return 'Good Morning,';
-    if (h >= 12 && h < 17) return 'Good Afternoon,';
-    if (h >= 17 && h < 21) return 'Good Evening,';
-    return 'Good Night,';
+    if (h >= 5 && h < 12) return 'Good morning,';
+    if (h >= 12 && h < 17) return 'Good afternoon,';
+    if (h >= 17 && h < 21) return 'Good evening,';
+    return 'Good night,';
+  }
+
+  function updateSolarArc(now) {
+    if (!DOM.arcProgress || !DOM.arcMarker) return;
+    const hrs = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
+    const isDay = hrs >= 6 && hrs < 18;
+    const rawProgress = isDay ? (hrs - 6) / 12 : (hrs >= 18 ? hrs - 18 : hrs + 6) / 12;
+    const progress = Math.max(0, Math.min(1, rawProgress));
+
+    if (DOM.arcPhase) {
+      DOM.arcPhase.textContent = `${isDay ? 'Day' : 'Night'} ${Math.round(progress * 100)}%`;
+    }
+
+    DOM.arcProgress.setAttribute('stroke-dasharray', `${ARC_LEN}`);
+    DOM.arcProgress.setAttribute('stroke-dashoffset', `${ARC_LEN * (1 - progress)}`);
+
+    const angle = Math.PI * (1 - progress);
+    const x = ARC_CX + ARC_R * Math.cos(angle);
+    const y = ARC_CY - ARC_R * Math.sin(angle);
+    DOM.arcMarker.setAttribute('cx', x.toFixed(1));
+    DOM.arcMarker.setAttribute('cy', y.toFixed(1));
+    DOM.arcHalo.setAttribute('cx', x.toFixed(1));
+    DOM.arcHalo.setAttribute('cy', y.toFixed(1));
   }
 
   function tickClock() {
     const now = new Date();
     const h = now.getHours();
     const h12 = h % 12 || 12;
-    DOM.clockHM.textContent = `${h12}:${String(now.getMinutes()).padStart(2,'0')}`;
-    DOM.clockSec.textContent = String(now.getSeconds()).padStart(2,'0');
+    DOM.clockHM.textContent = `${h12}:${String(now.getMinutes()).padStart(2, '0')}`;
+    DOM.clockSec.textContent = String(now.getSeconds()).padStart(2, '0');
     DOM.clockAMPM.textContent = h >= 12 ? 'PM' : 'AM';
     DOM.dayName.textContent = DAYS[now.getDay()];
     DOM.fullDate.textContent = `${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
     DOM.greeting.textContent = greetText(h);
+    updateSolarArc(now);
   }
 
   /* =================================================================
-     USER / ONBOARDING
+     USER / ONBOARDING (preserves aura_user)
      ================================================================= */
   async function initUser() {
     userName = (await Store.get('aura_user')) || '';
     if (!userName) {
-      DOM.onboardOvl.classList.remove('hidden');
+      DOM.heroName.textContent = 'Welcome';
+      DOM.onboardDlg.showModal();
       DOM.onboardName.focus();
     } else {
       DOM.heroName.textContent = userName;
     }
   }
 
-  function saveUser(name) {
-    userName = name.trim() || 'Traveler';
+  DOM.onboardForm.addEventListener('submit', e => {
+    e.preventDefault();
+    userName = DOM.onboardName.value.trim() || 'Priyank';
     Store.set('aura_user', userName);
     DOM.heroName.textContent = userName;
-    DOM.onboardOvl.classList.add('hidden');
-  }
-
-  DOM.onboardSave.addEventListener('click', () => saveUser(DOM.onboardName.value));
-  DOM.onboardName.addEventListener('keydown', e => { if (e.key === 'Enter') saveUser(DOM.onboardName.value); });
+    DOM.onboardDlg.close('save');
+  });
 
   /* =================================================================
-     FAVORITES
+     FAVORITES (preserves aura_favs)
      ================================================================= */
   const DEF_FAVS = [
-    { name: 'Google',   url: 'https://google.com' },
-    { name: 'YouTube',  url: 'https://youtube.com' },
-    { name: 'GitHub',   url: 'https://github.com' },
-    { name: 'Gmail',    url: 'https://mail.google.com' },
-    { name: 'Twitter',  url: 'https://x.com' },
-    { name: 'Reddit',   url: 'https://reddit.com' },
-    { name: 'ChatGPT',  url: 'https://chatgpt.com' },
-    { name: 'Stack Overflow', url: 'https://stackoverflow.com' },
-  ];
-
-  const NODE_COLORS = [
-    { a: 'rgba(0,212,255,0.22)',   b: 'rgba(0,212,255,0.35)'   },
-    { a: 'rgba(168,85,247,0.22)',  b: 'rgba(168,85,247,0.35)'  },
-    { a: 'rgba(244,114,182,0.22)', b: 'rgba(244,114,182,0.35)' },
-    { a: 'rgba(52,211,153,0.22)',  b: 'rgba(52,211,153,0.35)'  },
-    { a: 'rgba(251,146,60,0.22)',  b: 'rgba(251,146,60,0.35)'  },
-    { a: 'rgba(96,165,250,0.22)',  b: 'rgba(96,165,250,0.35)'  },
-    { a: 'rgba(248,113,113,0.22)', b: 'rgba(248,113,113,0.35)' },
-    { a: 'rgba(163,230,53,0.22)',  b: 'rgba(163,230,53,0.35)'  },
+    { name: 'Google',         url: 'https://google.com' },
+    { name: 'YouTube',        url: 'https://youtube.com' },
+    { name: 'GitHub',         url: 'https://github.com' },
+    { name: 'Gmail',          url: 'https://mail.google.com' },
+    { name: 'Twitter',        url: 'https://x.com' },
+    { name: 'Reddit',         url: 'https://reddit.com' },
+    { name: 'ChatGPT',        url: 'https://chatgpt.com' },
+    { name: 'Stack Overflow', url: 'https://stackoverflow.com' }
   ];
 
   function favIcon(url) {
-    try { return `https://www.google.com/s2/favicons?domain=${new URL(url).hostname}&sz=64`; }
-    catch { return ''; }
+    try {
+      return `https://www.google.com/s2/favicons?domain=${new URL(url).hostname}&sz=64`;
+    } catch {
+      return '';
+    }
   }
 
-  function renderFavs(list) {
-    const data = list || favorites;
+  function renderFavs() {
     DOM.favTrack.innerHTML = '';
 
-    data.forEach((fav, i) => {
-      const col = NODE_COLORS[i % NODE_COLORS.length];
-      const node = document.createElement('a');
-      node.className = 'fav-node';
-      node.href = /^https?:\/\//i.test(fav.url) ? fav.url : '#';
-      node.target = '_blank';
-      node.rel = 'noopener noreferrer';
-      node.style.setProperty('--node-accent', col.a);
-      node.style.setProperty('--node-glow', col.b);
+    favorites.forEach((fav, i) => {
+      const cell = document.createElement('a');
+      cell.className = 'fav-cell';
+      cell.href = /^https?:\/\//i.test(fav.url) ? fav.url : '#';
+      cell.target = '_blank';
+      cell.rel = 'noopener noreferrer';
 
       const ico = favIcon(fav.url);
-      node.innerHTML = `
+      cell.innerHTML = `
         <div class="fav-actions">
-          <button class="fav-act edit" data-i="${i}" title="Edit">✎</button>
-          <button class="fav-act" data-i="${i}" title="Delete">✕</button>
+          <button type="button" class="fav-act edit" data-i="${i}" title="Edit ${esc(fav.name)}" aria-label="Edit ${esc(fav.name)}">${ICONS.edit}</button>
+          <button type="button" class="fav-act delete" data-i="${i}" title="Remove ${esc(fav.name)}" aria-label="Remove ${esc(fav.name)}">${ICONS.close}</button>
         </div>
-        <div class="fav-icon">${ico ? `<img src="${ico}" alt="${esc(fav.name)}" loading="lazy"/>` : '<span style="font-size:1.2rem">🌐</span>'}</div>
+        <div class="fav-icon">
+          ${ico ? `<img src="${ico}" alt="" loading="lazy" />` : ICONS.globe}
+        </div>
         <span class="fav-label">${esc(fav.name)}</span>
       `;
 
-      attachTilt(node);
-      DOM.favTrack.appendChild(node);
+      // Graceful fallback if favicon fails to load
+      const img = cell.querySelector('img');
+      if (img) {
+        img.addEventListener('error', () => {
+          img.parentElement.innerHTML = ICONS.globe;
+        }, { once: true });
+      }
+
+      DOM.favTrack.appendChild(cell);
     });
 
-    // Add button node
-    const addNode = document.createElement('button');
-    addNode.className = 'fav-add-node';
-    addNode.innerHTML = '+';
-    addNode.title = 'Add Favorite';
-    addNode.addEventListener('click', () => openFavModal(-1));
-    DOM.favTrack.appendChild(addNode);
+    const divider = document.createElement('div');
+    divider.className = 'fav-divider';
+    divider.setAttribute('aria-hidden', 'true');
+    DOM.favTrack.appendChild(divider);
 
-    // Action handlers
-    DOM.favTrack.querySelectorAll('.fav-act.edit').forEach(b => {
-      b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openFavModal(+b.dataset.i); });
+    const addCell = document.createElement('button');
+    addCell.type = 'button';
+    addCell.className = 'fav-add-cell';
+    addCell.title = 'Add favorite';
+    addCell.setAttribute('aria-label', 'Add favorite');
+    addCell.innerHTML = `<div class="fav-add-icon">${ICONS.plus}</div><span>Add</span>`;
+    addCell.addEventListener('click', () => openFavModal(-1));
+    DOM.favTrack.appendChild(addCell);
+
+    DOM.favTrack.querySelectorAll('.fav-act.edit').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        openFavModal(Number(btn.dataset.i));
+      });
     });
-    DOM.favTrack.querySelectorAll('.fav-act:not(.edit)').forEach(b => {
-      b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); deleteFav(+b.dataset.i); });
+
+    DOM.favTrack.querySelectorAll('.fav-act.delete').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        const idx = Number(btn.dataset.i);
+        const removed = favorites[idx]?.name;
+        favorites.splice(idx, 1);
+        saveFavs();
+        renderFavs();
+        if (removed) showToast(`Removed ${removed}`);
+      });
     });
   }
 
   async function loadFavs() {
     const s = await Store.get('aura_favs');
-    favorites = s && Array.isArray(s) ? s : [...DEF_FAVS];
+    favorites = Array.isArray(s) ? s : [...DEF_FAVS];
     renderFavs();
   }
 
-  function saveFavs() { Store.set('aura_favs', favorites); }
+  function saveFavs() {
+    Store.set('aura_favs', favorites);
+  }
 
   function openFavModal(idx) {
     editFavIdx = idx;
-    if (idx >= 0) {
+    DOM.favError.textContent = '';
+    if (idx >= 0 && favorites[idx]) {
       DOM.favTitle.textContent = 'Edit Favorite';
-      DOM.favNameIn.value = favorites[idx].name;
-      DOM.favUrlIn.value = favorites[idx].url;
+      DOM.favNameIn.value = favorites[idx].name || '';
+      DOM.favUrlIn.value = favorites[idx].url || '';
     } else {
       DOM.favTitle.textContent = 'Add Favorite';
       DOM.favNameIn.value = '';
       DOM.favUrlIn.value = '';
     }
-    DOM.favOvl.classList.remove('hidden');
-    setTimeout(() => DOM.favNameIn.focus(), 120);
+    DOM.favDlg.showModal();
+    DOM.favNameIn.focus();
   }
 
-  function closeFavModal() { DOM.favOvl.classList.add('hidden'); editFavIdx = -1; }
+  DOM.favCancelBtn.addEventListener('click', () => DOM.favDlg.close('cancel'));
 
-  function commitFav() {
+  DOM.favForm.addEventListener('submit', e => {
+    e.preventDefault();
     const name = DOM.favNameIn.value.trim();
     let url = DOM.favUrlIn.value.trim();
-    if (!name || !url) return;
+
+    if (!name || !url) {
+      DOM.favError.textContent = 'Enter both a name and a URL.';
+      return;
+    }
+
     if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-    if (editFavIdx >= 0) favorites[editFavIdx] = { name, url };
-    else favorites.push({ name, url });
+
+    try {
+      new URL(url);
+    } catch {
+      DOM.favError.textContent = 'Enter a valid web address.';
+      return;
+    }
+
+    if (editFavIdx >= 0 && favorites[editFavIdx]) {
+      favorites[editFavIdx] = { ...favorites[editFavIdx], name, url };
+      showToast(`Updated ${name}`);
+    } else {
+      favorites.push({ name, url });
+      showToast(`Added ${name}`);
+    }
     saveFavs();
     renderFavs();
-    closeFavModal();
-  }
-
-  function deleteFav(i) { favorites.splice(i, 1); saveFavs(); renderFavs(); }
-
-  DOM.favCancel.addEventListener('click', closeFavModal);
-  DOM.favSave.addEventListener('click', commitFav);
-  DOM.favOvl.addEventListener('click', e => { if (e.target === DOM.favOvl) closeFavModal(); });
-  DOM.favUrlIn.addEventListener('keydown', e => { if (e.key === 'Enter') commitFav(); });
+    DOM.favDlg.close('save');
+  });
 
   /* =================================================================
-     SEARCH — Google Redirection
+     SEARCH (Google + Favorites filter — zero AI)
      ================================================================= */
-  let srIdx = -1;
+  function hideSearchDropdown() {
+    DOM.searchResults.classList.add('hidden');
+    DOM.searchInput.setAttribute('aria-expanded', 'false');
+    srIdx = -1;
+  }
 
-  /* ── Home dropdown (favorites + Google search suggestion) ── */
   function doSearch(q) {
-    const t = q.trim().toLowerCase();
+    const raw = q.trim();
+    const t = raw.toLowerCase();
     DOM.searchResults.innerHTML = '';
     srIdx = -1;
-    if (!t) { DOM.searchResults.classList.add('hidden'); return; }
 
-    const hits = favorites
-      .map((f, i) => ({ ...f, _i: i }))
-      .filter(f => f.name.toLowerCase().includes(t) || f.url.toLowerCase().includes(t));
+    if (!t) {
+      hideSearchDropdown();
+      return;
+    }
+
+    const hits = favorites.filter(
+      f => (f.name || '').toLowerCase().includes(t) || (f.url || '').toLowerCase().includes(t)
+    );
 
     hits.forEach(h => {
       const el = document.createElement('div');
       el.className = 'sr-item';
-      el.dataset.url = h.url;
+      el.setAttribute('role', 'option');
       const ic = favIcon(h.url);
-      el.innerHTML = `${ic ? `<img src="${ic}" alt=""/>` : '<span>🌐</span>'}
+      el.innerHTML = `
+        ${ic ? `<img src="${ic}" alt="" />` : ICONS.globe}
         <span class="sr-name">${esc(h.name)}</span>
-        <span class="sr-url">${esc(shortUrl(h.url))}</span>`;
-      el.addEventListener('click', e => {
-        e.preventDefault();
-        window.open(h.url, '_blank', 'noopener,noreferrer');
+        <span class="sr-url">${esc(shortUrl(h.url))}</span>
+      `;
+      el.addEventListener('click', () => {
+        if (/^https?:\/\//i.test(h.url)) {
+          window.open(h.url, '_blank', 'noopener,noreferrer');
+        }
+        hideSearchDropdown();
       });
       DOM.searchResults.appendChild(el);
     });
 
-    // Google Search this query
+    if (hits.length) {
+      const div = document.createElement('div');
+      div.className = 'sr-divider';
+      DOM.searchResults.appendChild(div);
+    }
+
     const web = document.createElement('div');
     web.className = 'sr-web';
-    web.innerHTML = `<svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      Search Google for "<strong>${esc(q.trim())}</strong>"`;
+    web.setAttribute('role', 'option');
+    web.innerHTML = `
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <span>Search Google for “<strong>${esc(raw)}</strong>”</span>
+    `;
     web.addEventListener('click', () => {
-      window.location.href = `https://www.google.com/search?q=${encodeURIComponent(q.trim())}`;
+      window.location.href = `https://www.google.com/search?q=${encodeURIComponent(raw)}`;
     });
     DOM.searchResults.appendChild(web);
 
     DOM.searchResults.classList.remove('hidden');
+    DOM.searchInput.setAttribute('aria-expanded', 'true');
+  }
+
+  function markActive(items) {
+    items.forEach((it, i) => it.classList.toggle('active', i === srIdx));
   }
 
   DOM.searchInput.addEventListener('input', e => doSearch(e.target.value));
 
   DOM.searchInput.addEventListener('keydown', e => {
-    const items = DOM.searchResults.querySelectorAll('.sr-item, .sr-web');
-    if (!items.length) {
-      if (e.key === 'Enter') {
-        const q = DOM.searchInput.value.trim();
-        if (q) {
-          window.location.href = `https://www.google.com/search?q=${encodeURIComponent(q)}`;
-        }
-      }
-      return;
-    }
-    if (e.key === 'ArrowDown') { e.preventDefault(); srIdx = Math.min(srIdx + 1, items.length - 1); markActive(items); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); srIdx = Math.max(srIdx - 1, 0); markActive(items); }
-    else if (e.key === 'Enter') {
+    const items = DOM.searchResults.querySelectorAll('[role="option"]');
+    if (e.key === 'ArrowDown' && items.length) {
       e.preventDefault();
-      if (srIdx >= 0) items[srIdx].click();
-      else {
+      srIdx = Math.min(srIdx + 1, items.length - 1);
+      markActive(items);
+    } else if (e.key === 'ArrowUp' && items.length) {
+      e.preventDefault();
+      srIdx = Math.max(srIdx - 1, 0);
+      markActive(items);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (srIdx >= 0 && items[srIdx]) {
+        items[srIdx].click();
+      } else {
         const q = DOM.searchInput.value.trim();
-        if (q) {
-          window.location.href = `https://www.google.com/search?q=${encodeURIComponent(q)}`;
-        }
+        if (q) window.location.href = `https://www.google.com/search?q=${encodeURIComponent(q)}`;
       }
+    } else if (e.key === 'Escape') {
+      hideSearchDropdown();
+      DOM.searchInput.blur();
     }
-    else if (e.key === 'Escape') { DOM.searchResults.classList.add('hidden'); DOM.searchInput.blur(); }
   });
-
-  function markActive(items) { items.forEach((it, i) => it.classList.toggle('active', i === srIdx)); }
 
   document.addEventListener('click', e => {
-    if (!e.target.closest('.search-dock')) DOM.searchResults.classList.add('hidden');
+    if (!e.target.closest('.search-dock')) hideSearchDropdown();
   });
 
-
+  // Quick focus search with "/" when not typing or in a dialog
+  document.addEventListener('keydown', e => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.querySelector('dialog[open]')) return;
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    e.preventDefault();
+    DOM.searchInput.focus();
+  });
 
   /* =================================================================
-     NOTES
+     NOTES (preserves aura_notes schema & all stored entries verbatim)
      ================================================================= */
+  function isNoteRevealed(id) {
+    return !notesMaskedByDefault || revealedNoteIds.has(id);
+  }
+
+  function updateMaskToggleUI() {
+    DOM.toggleMaskBtn.setAttribute('aria-pressed', String(notesMaskedByDefault));
+    DOM.maskIcon.innerHTML = notesMaskedByDefault ? ICONS.eyeOff : ICONS.eye;
+    DOM.maskLabel.textContent = notesMaskedByDefault ? 'Masked' : 'Visible';
+    DOM.toggleMaskBtn.title = notesMaskedByDefault
+      ? 'Notes are masked — click to reveal all'
+      : 'Notes are visible — click to mask all';
+  }
+
   async function loadNotes() {
-    const s = await Store.get('aura_notes');
-    notes = s && Array.isArray(s) ? s : [];
+    const [storedNotes, storedMask] = await Promise.all([
+      Store.get('aura_notes'),
+      Store.get('aura_notes_masked')
+    ]);
+    notes = Array.isArray(storedNotes) ? storedNotes : [];
+    notesMaskedByDefault = typeof storedMask === 'boolean' ? storedMask : true;
+    updateMaskToggleUI();
     renderNotes();
   }
 
-  function saveNotes() { Store.set('aura_notes', notes); }
+  function saveNotes() {
+    Store.set('aura_notes', notes);
+  }
 
   function renderNotes() {
+    DOM.notesCount.textContent = String(notes.length);
     DOM.notesList.innerHTML = '';
-    if (!notes.length) { DOM.notesEmpty.classList.remove('hidden'); return; }
+
+    if (!notes.length) {
+      DOM.notesEmpty.classList.remove('hidden');
+      return;
+    }
     DOM.notesEmpty.classList.add('hidden');
 
-    [...notes].sort((a, b) => b.up - a.up).forEach(n => {
-      const card = document.createElement('div');
+    const sorted = [...notes].sort((a, b) => (b.up || 0) - (a.up || 0));
+
+    sorted.forEach(n => {
+      const revealed = isNoteRevealed(n.id);
+      const card = document.createElement('article');
       card.className = 'note-card';
+      card.setAttribute('role', 'listitem');
+      card.setAttribute('tabindex', '0');
+
+      const w1 = hashWidth((n.id || '') + n.title, 26, 44);
+      const w2 = hashWidth((n.body || '') + n.title, 20, 38);
+      const w3 = hashWidth((n.title || '') + 'x', 18, 34);
+
+      const bodyMarkup = revealed
+        ? `<div class="note-preview">${esc(n.body || 'Empty note')}</div>`
+        : `<div class="note-redacted" aria-label="Note content hidden">
+             <div class="redact-row">
+               <span class="redact-seg" style="width:${w1}%"></span>
+               <span class="redact-seg" style="width:${w2}%"></span>
+               <span class="redact-seg dim" style="width:14%"></span>
+             </div>
+             <div class="redact-row">
+               <span class="redact-seg dim" style="width:${w3}%"></span>
+               <span class="redact-seg dim" style="width:18%"></span>
+             </div>
+           </div>`;
+
       card.innerHTML = `
-        <div class="note-card-title">${esc(n.title || 'Untitled')}</div>
-        <div class="note-card-preview">${esc(n.body || '')}</div>
-        <div class="note-card-date">${fmtDate(n.up)}</div>`;
+        <div class="note-head">
+          <div class="note-title">${esc(n.title || 'Untitled')}</div>
+          <div class="note-actions">
+            <button type="button" class="note-act-btn note-peek-btn ${revealed && notesMaskedByDefault ? 'active' : ''}"
+              title="${revealed ? 'Hide preview' : 'Reveal preview'}"
+              aria-label="${revealed ? 'Hide' : 'Reveal'} ${esc(n.title || 'note')}">
+              ${revealed ? ICONS.eyeOff : ICONS.eye}
+            </button>
+            <button type="button" class="note-act-btn note-copy-btn"
+              title="Copy content"
+              aria-label="Copy ${esc(n.title || 'note')}">
+              ${ICONS.copy}<span>Copy</span>
+            </button>
+          </div>
+        </div>
+        ${bodyMarkup}
+        <div class="note-foot">
+          <span class="note-status ${revealed ? 'revealed' : ''}">${revealed ? 'Visible' : 'Masked'}</span>
+          <span>${fmtDate(n.up || n.cr)}</span>
+        </div>
+      `;
+
+      // Open editor on card click / Enter
       card.addEventListener('click', () => openNoteModal(n.id));
+      card.addEventListener('keydown', e => {
+        if (e.target === card && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          openNoteModal(n.id);
+        }
+      });
+
+      // Per-note reveal/hide
+      const peekBtn = card.querySelector('.note-peek-btn');
+      if (peekBtn) {
+        peekBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          if (notesMaskedByDefault) {
+            if (revealedNoteIds.has(n.id)) revealedNoteIds.delete(n.id);
+            else revealedNoteIds.add(n.id);
+            renderNotes();
+          } else {
+            // If globally visible, clicking eye switches back to masked mode cleanly
+            notesMaskedByDefault = true;
+            revealedNoteIds.clear();
+            Store.set('aura_notes_masked', true);
+            updateMaskToggleUI();
+            renderNotes();
+          }
+        });
+      }
+
+      // One-click copy (works even when masked!)
+      const copyBtn = card.querySelector('.note-copy-btn');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', async e => {
+          e.stopPropagation();
+          const ok = await copyText(n.body || n.title || '', `Copied “${n.title || 'note'}”`);
+          if (ok) {
+            copyBtn.classList.add('copied');
+            copyBtn.innerHTML = `${ICONS.check}<span>Copied</span>`;
+            setTimeout(() => {
+              copyBtn.classList.remove('copied');
+              copyBtn.innerHTML = `${ICONS.copy}<span>Copy</span>`;
+            }, 1600);
+          }
+        });
+      }
+
       DOM.notesList.appendChild(card);
     });
   }
 
+  DOM.toggleMaskBtn.addEventListener('click', () => {
+    notesMaskedByDefault = !notesMaskedByDefault;
+    if (notesMaskedByDefault) revealedNoteIds.clear();
+    Store.set('aura_notes_masked', notesMaskedByDefault);
+    updateMaskToggleUI();
+    renderNotes();
+    showToast(notesMaskedByDefault ? 'Notes masked' : 'Notes visible');
+  });
+
+  function resetDeleteConfirm() {
+    deleteArmed = false;
+    clearTimeout(deleteConfirmTimer);
+    DOM.noteDeleteBtn.classList.remove('confirming');
+    DOM.noteDeleteBtn.textContent = 'Delete';
+  }
+
   function openNoteModal(id) {
+    resetDeleteConfirm();
     if (id) {
       const n = notes.find(x => x.id === id);
       if (!n) return;
       editNoteId = id;
       DOM.noteTitle.textContent = 'Edit Note';
-      DOM.noteTitleIn.value = n.title;
-      DOM.noteBodyIn.value = n.body;
-      DOM.noteDelete.classList.remove('hidden');
+      DOM.noteTitleIn.value = n.title || '';
+      DOM.noteBodyIn.value = n.body || '';
+      DOM.noteMetaInfo.textContent = n.up ? `Last updated ${fmtDate(n.up)}` : '';
+      DOM.noteDeleteBtn.classList.remove('hidden');
+      DOM.noteCopyBtn.classList.remove('hidden');
     } else {
       editNoteId = null;
       DOM.noteTitle.textContent = 'New Note';
       DOM.noteTitleIn.value = '';
       DOM.noteBodyIn.value = '';
-      DOM.noteDelete.classList.add('hidden');
+      DOM.noteMetaInfo.textContent = '';
+      DOM.noteDeleteBtn.classList.add('hidden');
+      DOM.noteCopyBtn.classList.add('hidden');
     }
-    DOM.noteOvl.classList.remove('hidden');
-    setTimeout(() => DOM.noteTitleIn.focus(), 120);
+    DOM.noteDlg.showModal();
+    DOM.noteTitleIn.focus();
   }
 
-  function closeNoteModal() { DOM.noteOvl.classList.add('hidden'); editNoteId = null; }
+  DOM.addNoteBtn.addEventListener('click', () => openNoteModal(null));
+  DOM.notesEmptyAdd.addEventListener('click', () => openNoteModal(null));
+  DOM.noteCancelBtn.addEventListener('click', () => DOM.noteDlg.close('cancel'));
 
-  function commitNote() {
+  DOM.noteCopyBtn.addEventListener('click', () => {
+    copyText(DOM.noteBodyIn.value || DOM.noteTitleIn.value || '', 'Note copied to clipboard');
+  });
+
+  DOM.noteForm.addEventListener('submit', e => {
+    e.preventDefault();
     const title = DOM.noteTitleIn.value.trim();
     const body = DOM.noteBodyIn.value.trim();
     if (!title && !body) return;
     const now = Date.now();
     if (editNoteId) {
-      const n = notes.find(x => x.id === editNoteId);
-      if (n) { n.title = title; n.body = body; n.up = now; }
+      const idx = notes.findIndex(x => x.id === editNoteId);
+      if (idx >= 0) {
+        // Spread preserves any extra fields on stored notes
+        notes[idx] = { ...notes[idx], title: title || 'Untitled', body, up: now };
+      }
+      showToast('Note updated');
     } else {
       notes.push({ id: uid(), title: title || 'Untitled', body, cr: now, up: now });
+      showToast('Note saved');
     }
-    saveNotes(); renderNotes(); closeNoteModal();
-  }
+    saveNotes();
+    renderNotes();
+    DOM.noteDlg.close('save');
+  });
 
-  function deleteNote() {
+  DOM.noteDeleteBtn.addEventListener('click', () => {
     if (!editNoteId) return;
+    if (!deleteArmed) {
+      deleteArmed = true;
+      DOM.noteDeleteBtn.classList.add('confirming');
+      DOM.noteDeleteBtn.textContent = 'Confirm delete';
+      deleteConfirmTimer = setTimeout(resetDeleteConfirm, 4000);
+      return;
+    }
     notes = notes.filter(x => x.id !== editNoteId);
-    saveNotes(); renderNotes(); closeNoteModal();
-  }
-
-  DOM.addNoteBtn.addEventListener('click', () => openNoteModal(null));
-  DOM.noteCancel.addEventListener('click', closeNoteModal);
-  DOM.noteSave.addEventListener('click', commitNote);
-  DOM.noteDelete.addEventListener('click', deleteNote);
-  DOM.noteOvl.addEventListener('click', e => { if (e.target === DOM.noteOvl) closeNoteModal(); });
+    revealedNoteIds.delete(editNoteId);
+    saveNotes();
+    renderNotes();
+    resetDeleteConfirm();
+    DOM.noteDlg.close('delete');
+    showToast('Note deleted');
+  });
 
   /* =================================================================
-     JOKES (JokeAPI v2)
+     SETTINGS (preserves aura_user, adds aura_notes_masked preference)
      ================================================================= */
+  DOM.settingsBtn.addEventListener('click', () => {
+    DOM.settingsName.value = userName;
+    DOM.settingsMaskDef.checked = notesMaskedByDefault;
+    DOM.settingsDlg.showModal();
+    DOM.settingsName.focus();
+  });
+
+  DOM.settingsCancelBtn.addEventListener('click', () => DOM.settingsDlg.close('cancel'));
+
+  DOM.settingsForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const n = DOM.settingsName.value.trim();
+    if (n) {
+      userName = n;
+      Store.set('aura_user', userName);
+      DOM.heroName.textContent = userName;
+    }
+    notesMaskedByDefault = DOM.settingsMaskDef.checked;
+    if (notesMaskedByDefault) revealedNoteIds.clear();
+    Store.set('aura_notes_masked', notesMaskedByDefault);
+    updateMaskToggleUI();
+    renderNotes();
+    DOM.settingsDlg.close('save');
+    showToast('Settings saved');
+  });
+
+  /* =================================================================
+     CACHED FETCH UTILITY
+     ================================================================= */
+  const Cache = {
+    async get(key) {
+      const data = await Store.get('cache_' + key);
+      if (data && data.expiry > Date.now()) return data.value;
+      return null;
+    },
+    async set(key, value, ttlMs) {
+      await Store.set('cache_' + key, { value, expiry: Date.now() + ttlMs });
+    },
+    async fetch(key, url, ttlMs) {
+      const cached = await this.get(key);
+      if (cached) return cached;
+      try {
+        const r = await fetch(url);
+        if (!r.ok) throw new Error('Fetch failed');
+        const text = await r.text();
+        let value = text;
+        try { value = JSON.parse(text); } catch {}
+        await this.set(key, value, ttlMs);
+        return value;
+      } catch (err) {
+        const stale = await Store.get('cache_' + key);
+        if (stale && stale.value) return stale.value;
+        throw err;
+      }
+    }
+  };
+
+  /* =================================================================
+     DAILY JOKE (JokeAPI v2 + local fallback)
+     ================================================================= */
+  const FALLBACK_JOKES = [
+    { s: 'Why do programmers prefer dark mode?', p: 'Because light attracts bugs.', c: 'Programming' },
+    { s: "What's a programmer's favorite place?", p: 'Foo Bar.', c: 'Programming' },
+    { s: 'Why do Java devs wear glasses?', p: "Because they can't C#.", c: 'Programming' },
+    { s: 'How many programmers does it take to change a lightbulb?', p: "None — that's a hardware problem.", c: 'Programming' },
+    { s: 'Why was the JavaScript dev sad?', p: "He didn't Node how to Express himself.", c: 'Programming' }
+  ];
+
   async function fetchJoke() {
-    DOM.jokeSetup.textContent = 'Loading a joke…';
+    clearTimeout(punchTimer);
+    DOM.jokeSetup.textContent = 'Fetching a joke…';
     DOM.jokeSetup.classList.add('joke-loading');
     DOM.jokePunch.textContent = '';
     DOM.jokePunch.classList.remove('show');
 
+    const spinIcon = DOM.jokeRefresh.querySelector('.refresh-svg');
+    if (spinIcon) {
+      spinIcon.classList.remove('spinning');
+      void spinIcon.offsetWidth;
+      spinIcon.classList.add('spinning');
+    }
+
     try {
       const r = await fetch('https://v2.jokeapi.dev/joke/Any?blacklistFlags=nsfw,racist,sexist&type=twopart,single');
-      if (!r.ok) throw 0;
+      if (!r.ok) throw new Error('Joke API failed');
       const d = await r.json();
       DOM.jokeSetup.classList.remove('joke-loading');
+      DOM.jokeCategory.textContent = d.category || 'Daily humor';
 
       if (d.type === 'twopart') {
         DOM.jokeSetup.textContent = d.setup;
         DOM.jokePunch.textContent = d.delivery;
-        setTimeout(() => DOM.jokePunch.classList.add('show'), 900);
+        punchTimer = setTimeout(() => DOM.jokePunch.classList.add('show'), 650);
       } else {
         DOM.jokeSetup.textContent = d.joke;
+        DOM.jokePunch.textContent = '';
       }
     } catch {
       DOM.jokeSetup.classList.remove('joke-loading');
-      const fb = [
-        { s: 'Why do programmers prefer dark mode?', p: 'Because light attracts bugs.' },
-        { s: "What's a programmer's favorite place?", p: 'Foo Bar.' },
-        { s: 'Why do Java devs wear glasses?', p: "Because they can't C#." },
-        { s: 'How many programmers to change a lightbulb?', p: "None — that's a hardware problem." },
-        { s: 'Why was the JavaScript dev sad?', p: "He didn't Node how to Express himself." },
-      ];
-      const j = fb[Math.floor(Math.random() * fb.length)];
+      const j = FALLBACK_JOKES[Math.floor(Math.random() * FALLBACK_JOKES.length)];
+      DOM.jokeCategory.textContent = j.c;
       DOM.jokeSetup.textContent = j.s;
       DOM.jokePunch.textContent = j.p;
-      setTimeout(() => DOM.jokePunch.classList.add('show'), 900);
+      punchTimer = setTimeout(() => DOM.jokePunch.classList.add('show'), 650);
     }
   }
 
   DOM.jokeRefresh.addEventListener('click', fetchJoke);
 
   /* =================================================================
-     WEATHER (wttr.in)
+     WEATHER (wttr.in — keeps exact cache keys)
      ================================================================= */
+  function weatherSvg(code) {
+    const c = Number(code);
+    const isNight = new Date().getHours() < 6 || new Date().getHours() >= 19;
+    if (c === 113) return isNight ? ICONS.moon : ICONS.sun;
+    if (c === 116) return ICONS.cloudSun;
+    if (c === 119 || c === 122) return ICONS.cloud;
+    if ([143, 248, 260].includes(c)) return ICONS.fog;
+    if ([176, 263, 266, 293, 296, 299, 302, 305, 308, 353, 356, 359].includes(c)) return ICONS.rain;
+    if ([179, 182, 185, 227, 230, 281, 284, 311, 314, 317, 320, 323, 326, 329, 332, 335, 338, 362, 365, 368, 371, 374, 377].includes(c)) return ICONS.snow;
+    if ([200, 386, 389, 392, 395].includes(c)) return ICONS.storm;
+    return ICONS.cloudSun;
+  }
+
+  function applyWeather(d) {
+    const c = d?.current_condition?.[0];
+    const a = d?.nearest_area?.[0];
+    if (!c || !a) return;
+    DOM.weatherIcon.innerHTML = weatherSvg(c.weatherCode);
+    DOM.weatherTemp.textContent = `${c.temp_C}°`;
+    DOM.weatherCity.textContent = a.areaName?.[0]?.value || 'Local';
+  }
+
   async function loadWeather() {
+    DOM.weatherIcon.innerHTML = ICONS.cloudSun;
     try {
-      const pos = await new Promise((ok, no) => {
-        if (!navigator.geolocation) return no();
-        navigator.geolocation.getCurrentPosition(ok, no, { timeout: 5000 });
+      const pos = await new Promise((resolve, reject) => {
+        if (!navigator.geolocation) return reject();
+        navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 5000 });
       });
       const { latitude: lat, longitude: lon } = pos.coords;
       const d = await Cache.fetch('weather_cache', `https://wttr.in/${lat},${lon}?format=j1`, 15 * 60 * 1000);
@@ -703,436 +1020,25 @@
         const d = await Cache.fetch('weather_cache_ip', 'https://wttr.in/?format=j1', 15 * 60 * 1000);
         applyWeather(d);
       } catch {
-        DOM.weatherIcon.textContent = '🌤';
-        DOM.weatherTemp.textContent = '';
-        DOM.weatherCity.textContent = 'Weather unavailable';
+        DOM.weatherIcon.innerHTML = ICONS.cloud;
+        DOM.weatherTemp.textContent = '--°';
+        DOM.weatherCity.textContent = 'Unavailable';
       }
     }
-  }
-
-  function applyWeather(d) {
-    const c = d.current_condition[0];
-    const a = d.nearest_area[0];
-    DOM.weatherIcon.textContent = wEmoji(c.weatherCode);
-    DOM.weatherTemp.textContent = `${c.temp_C}°`;
-    DOM.weatherCity.textContent = a.areaName[0].value;
-  }
-
-  function wEmoji(code) {
-    const c = +code;
-    if (c === 113) return '☀️';
-    if (c === 116) return '⛅';
-    if (c === 119 || c === 122) return '☁️';
-    if ([143,248,260].includes(c)) return '🌫️';
-    if ([176,263,266,293,296,299,302,305,308,353,356,359].includes(c)) return '🌧️';
-    if ([179,182,185,227,230,281,284,311,314,317,320,323,326,329,332,335,338,362,365,368,371,374,377].includes(c)) return '🌨️';
-    if ([200,386,389,392,395].includes(c)) return '⛈️';
-    return '🌤️';
   }
 
   /* =================================================================
-     EXTENDED SETTINGS & CACHE
-     ================================================================= */
-  async function loadSettings() {
-    aiModel = (await Store.get('aura_ai_model')) || 'google/gemini-2.5-flash';
-    customModelName = (await Store.get('aura_custom_model')) || '';
-    
-    const storedOrKey = await Store.get('aura_or_key');
-    orKey = storedOrKey ? storedOrKey.trim() : '';
-
-    const chatData = await Store.get('aura_ai_chat');
-    aiChatHistory = Array.isArray(chatData) ? chatData : [];
-
-    // Sync settings modal UI values
-    DOM.aiModelSelect.value = aiModel;
-    DOM.aiModelSelectDr.value = aiModel;
-    DOM.customModelIn.value = customModelName;
-    DOM.orKeyIn.value = orKey;
-
-    if (aiModel === 'custom') {
-      DOM.customModelCon.classList.remove('hidden-field');
-    } else {
-      DOM.customModelCon.classList.add('hidden-field');
-    }
-  }
-
-  function saveSettings() {
-    aiModel = DOM.aiModelSelect.value;
-    customModelName = DOM.customModelIn.value.trim();
-    
-    const keyVal = DOM.orKeyIn.value.trim();
-    orKey = keyVal;
-
-    Store.set('aura_ai_model', aiModel);
-    Store.set('aura_custom_model', customModelName);
-    Store.set('aura_or_key', orKey);
-
-    DOM.settingsOvl.classList.add('hidden');
-
-    // Keep side drawer select in sync
-    if (DOM.aiModelSelectDr) DOM.aiModelSelectDr.value = aiModel;
-  }
-
-  DOM.settingsBtn.addEventListener('click', async () => {
-    await loadSettings();
-    DOM.settingsName.value = userName;
-    DOM.settingsOvl.classList.remove('hidden');
-    setTimeout(() => DOM.settingsName.focus(), 120);
-  });
-
-  DOM.settingsCancel.addEventListener('click', () => DOM.settingsOvl.classList.add('hidden'));
-  DOM.settingsOvl.addEventListener('click', e => { if (e.target === DOM.settingsOvl) DOM.settingsOvl.classList.add('hidden'); });
-  DOM.settingsSave.addEventListener('click', () => {
-    const n = DOM.settingsName.value.trim();
-    if (n) { userName = n; Store.set('aura_user', userName); DOM.heroName.textContent = userName; }
-    saveSettings();
-  });
-
-  DOM.aiModelSelect.addEventListener('change', e => {
-    if (e.target.value === 'custom') {
-      DOM.customModelCon.classList.remove('hidden-field');
-    } else {
-      DOM.customModelCon.classList.add('hidden-field');
-    }
-  });
-
-  /* ─── Cached Fetch Utility ─── */
-  const Cache = {
-    async get(key, ttlMs) {
-      const data = await Store.get('cache_' + key);
-      if (data && data.expiry > Date.now()) {
-        return data.value;
-      }
-      return null;
-    },
-    async set(key, value, ttlMs) {
-      await Store.set('cache_' + key, {
-        value: value,
-        expiry: Date.now() + ttlMs
-      });
-    },
-    async fetch(key, url, ttlMs, options = {}) {
-      const cached = await this.get(key, ttlMs);
-      if (cached) return cached;
-      try {
-        const r = await fetch(url, options);
-        if (!r.ok) throw new Error('Fetch failed');
-        const text = await r.text();
-        let value = text;
-        try { value = JSON.parse(text); } catch {}
-        await this.set(key, value, ttlMs);
-        return value;
-      } catch (e) {
-        console.error('Fetch failed for cached resource: ' + url, e);
-        const data = await Store.get('cache_' + key);
-        if (data) return data.value;
-        throw e;
-      }
-    }
-  };
-
-
-  /* =================================================================
-     AI ASSISTANT DRAWER (Comet)
-     ================================================================= */
-  function setupAiDrawerListeners() {
-    DOM.aiCloseBtn.addEventListener('click', closeAiDrawer);
-    DOM.aiClearBtn.addEventListener('click', clearAiChatHistory);
-    DOM.aiChatSend.addEventListener('click', handleAiDrawerSubmit);
-
-    DOM.aiChatIn.addEventListener('keydown', e => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        handleAiDrawerSubmit();
-      }
-    });
-
-    DOM.aiModelSelectDr.addEventListener('change', e => {
-      aiModel = e.target.value;
-      DOM.aiModelSelect.value = aiModel;
-      Store.set('aura_ai_model', aiModel);
-    });
-  }
-
-  function openAiDrawer(query = '') {
-    DOM.aiDrawer.classList.remove('hidden-drawer');
-
-    // Sync dropdown
-    DOM.aiModelSelectDr.value = aiModel;
-
-    // Render history
-    renderAiChat();
-
-    if (query) {
-      DOM.aiChatIn.value = '';
-      streamAiResponse(query);
-    } else {
-      setTimeout(() => DOM.aiChatIn.focus(), 150);
-    }
-  }
-
-  function closeAiDrawer() {
-    DOM.aiDrawer.classList.add('hidden-drawer');
-  }
-
-  function clearAiChatHistory() {
-    if (!confirm('Clear chat history?')) return;
-    aiChatHistory = [];
-    Store.set('aura_ai_chat', aiChatHistory);
-    renderAiChat();
-  }
-
-  function handleAiDrawerSubmit() {
-    const prompt = DOM.aiChatIn.value.trim();
-    if (!prompt) return;
-    DOM.aiChatIn.value = '';
-    streamAiResponse(prompt);
-  }
-
-  function addMessage(role, content, isHtml = false) {
-    const msg = document.createElement('div');
-    msg.className = `ai-message ${role}`;
-
-    if (isHtml) msg.innerHTML = content;
-    else msg.textContent = content;
-
-    DOM.aiChatMsgs.appendChild(msg);
-    DOM.aiChatMsgs.scrollTop = DOM.aiChatMsgs.scrollHeight;
-    return msg;
-  }
-
-  function renderAiChat() {
-    DOM.aiChatMsgs.innerHTML = '';
-
-    // System welcome
-    addMessage('system', 'Greetings Traveler. I am Aura AI. Select a model, type a prompt, or run an AI query from search to stream insights.', true);
-
-    aiChatHistory.forEach(m => {
-      const msgEl = addMessage(m.role, '');
-      if (m.role === 'assistant') renderMarkdown(msgEl, m.content);
-      else msgEl.textContent = m.content;
-    });
-    DOM.aiChatMsgs.scrollTop = DOM.aiChatMsgs.scrollHeight;
-  }
-
-  async function streamAiResponse(prompt) {
-    if (!orKey) {
-      addMessage('assistant', 'Please configure your OpenRouter API Key in Settings to stream insights from Aura.', true);
-      return;
-    }
-
-    const activeModel = aiModel === 'custom' ? customModelName : aiModel;
-    if (!activeModel) {
-      addMessage('assistant', 'Specify a custom model code or choose predefined one in Settings.', true);
-      return;
-    }
-
-    if (aiAbortController) {
-      aiAbortController.abort();
-    }
-    aiAbortController = new AbortController();
-    const signal = aiAbortController.signal;
-
-    // Add user question
-    addMessage('user', prompt);
-    const msgEl = addMessage('assistant', '✦');
-    msgEl.classList.add('ai-streaming');
-
-    const chatMsgs = aiChatHistory.map(m => ({ role: m.role, content: m.content }));
-    chatMsgs.push({ role: 'user', content: prompt });
-
-    try {
-      const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${orKey}`,
-          'Content-Type': 'application/json',
-          'HTTP-Referer': 'https://aura-newtab.ext',
-          'X-Title': 'Aura NewTab Extension'
-        },
-        body: JSON.stringify({
-          model: activeModel,
-          messages: chatMsgs,
-          stream: true,
-          max_tokens: 1500
-        }),
-        signal
-      });
-
-      if (!r.ok) {
-        const errorText = await r.text();
-        throw new Error(errorText || 'Server error ' + r.status);
-      }
-
-      const reader = r.body.getReader();
-      const decoder = new TextDecoder('utf-8');
-      let assistantText = '';
-      let partialLine = '';
-
-      let isDone = false;
-      while (true) {
-        if (isDone) break;
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        const chunk = decoder.decode(value, { stream: true });
-        const lines = (partialLine + chunk).split('\n');
-        partialLine = lines.pop(); // remainder
-
-        for (const line of lines) {
-          const cleanLine = line.trim();
-          if (!cleanLine) continue;
-          if (cleanLine.startsWith('data: ')) {
-            const dataStr = cleanLine.slice(6);
-            if (dataStr === '[DONE]') {
-              isDone = true;
-              break;
-            }
-            try {
-              const data = JSON.parse(dataStr);
-              const text = data.choices[0]?.delta?.content || '';
-              if (text) {
-                assistantText += text;
-                renderMarkdown(msgEl, assistantText);
-                DOM.aiChatMsgs.scrollTop = DOM.aiChatMsgs.scrollHeight;
-              }
-            } catch (e) {}
-          }
-        }
-      }
-
-      // Finish streaming state
-      msgEl.classList.remove('ai-streaming');
-      aiChatHistory.push({ role: 'user', content: prompt });
-      aiChatHistory.push({ role: 'assistant', content: assistantText });
-
-      if (aiChatHistory.length > 30) aiChatHistory = aiChatHistory.slice(-30);
-      await Store.set('aura_ai_chat', aiChatHistory);
-
-    } catch (e) {
-      if (e.name === 'AbortError') return;
-      console.error(e);
-      msgEl.classList.remove('ai-streaming');
-      msgEl.classList.add('error');
-      msgEl.textContent = 'Connection timeout or parsing error: ' + e.message;
-    }
-  }
-
-  function renderMarkdown(el, text) {
-    // 1. Escape HTML special chars first
-    let html = text
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-
-    // 2. Extract fenced code blocks (handling closed and unclosed)
-    const codeBlocks = [];
-    
-    // First, match fully closed code blocks
-    html = html.replace(/```([\s\S]*?)```/g, (match, code) => {
-      const placeholder = `__AURA_CODEBLOCK_${codeBlocks.length}__`;
-      codeBlocks.push(code.trim());
-      return placeholder;
-    });
-
-    // Next, check if there is an unclosed code block at the end (for streaming support)
-    const lastIndex = html.lastIndexOf('```');
-    if (lastIndex >= 0) {
-      const code = html.slice(lastIndex + 3);
-      const placeholder = `__AURA_CODEBLOCK_${codeBlocks.length}__`;
-      codeBlocks.push(code.trim());
-      html = html.slice(0, lastIndex) + placeholder;
-    }
-
-    // 3. Extract inline code
-    const inlineCodes = [];
-    html = html.replace(/`([^`]+)`/g, (match, code) => {
-      const placeholder = `__AURA_INLINE_${inlineCodes.length}__`;
-      inlineCodes.push(code);
-      return placeholder;
-    });
-
-    // Pre-process: ensure list items have double newlines before/after them if they touch normal text
-    let lines = html.split('\n');
-    for (let i = 1; i < lines.length; i++) {
-      const isPrevList = /^(?:\*|-|\d+\.)\s+/.test(lines[i-1].trim());
-      const isCurrList = /^(?:\*|-|\d+\.)\s+/.test(lines[i].trim());
-      if (isCurrList && !isPrevList && lines[i-1].trim() !== '') {
-        lines[i] = '\n' + lines[i];
-      } else if (!isCurrList && isPrevList && lines[i].trim() !== '') {
-        lines[i] = '\n' + lines[i];
-      }
-    }
-    html = lines.join('\n');
-
-    // 4. Bold text
-    html = html.replace(/\*\*([\s\S]*?)\*\*/g, '<strong>$1</strong>');
-
-    // 5. Headings
-    html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
-    html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
-    html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
-
-    // 6. List items (Numbered and Bullets)
-    html = html.replace(/^\d+\.\s+(.+)$/gm, '<li data-ordered="true">$1</li>');
-    html = html.replace(/^(?:\*|-)\s+(.+)$/gm, '<li data-ordered="false">$1</li>');
-
-    // Wrap contiguous <li data-ordered="true"> groups in <ol>
-    html = html.replace(/(?:<li data-ordered="true">[\s\S]*?<\/li>(?:[^\S\r\n]*\r?\n(?!\r?\n)[^\S\r\n]*)?)+/g, (match) => {
-      return `<ol>${match.trim().replace(/ data-ordered="true"/g, '')}</ol>`;
-    });
-
-    // Wrap contiguous <li data-ordered="false"> groups in <ul>
-    html = html.replace(/(?:<li data-ordered="false">[\s\S]*?<\/li>(?:[^\S\r\n]*\r?\n(?!\r?\n)[^\S\r\n]*)?)+/g, (match) => {
-      return `<ul>${match.trim().replace(/ data-ordered="false"/g, '')}</ul>`;
-    });
-
-    // 7. Paragraphs
-    const paragraphs = html.split(/\n\n+/);
-    html = paragraphs.map(p => {
-      p = p.trim();
-      if (!p) return '';
-      // Skip wrapping if it's a structural element
-      if (p.startsWith('<ul>') || p.startsWith('<ol>') || p.startsWith('<li>') || p.startsWith('<h2>') || p.startsWith('<h3>') || p.startsWith('<h1>') || p.startsWith('__AURA_CODEBLOCK_')) {
-        return p;
-      }
-      return `<p>${p.replace(/\n/g, '<br>')}</p>`;
-    }).join('');
-
-    // 8. Restore inline code
-    inlineCodes.forEach((code, index) => {
-      html = html.replace(`__AURA_INLINE_${index}__`, `<code>${code}</code>`);
-    });
-
-    // 9. Restore fenced code blocks
-    codeBlocks.forEach((code, index) => {
-      html = html.replace(`__AURA_CODEBLOCK_${index}__`, `<pre><code>${code}</code></pre>`);
-    });
-
-    el.innerHTML = html;
-  }
-
-  /* =================================================================
-     INIT & BOOT
+     BOOT
      ================================================================= */
   async function boot() {
-    try { new ParticleField(DOM.canvas); } catch (e) { console.error("Particles init failed:", e); }
-    try { parallax.init(); } catch (e) { console.error("Parallax init failed:", e); }
-
-    try { await loadSettings(); } catch (e) { console.error("Settings load failed:", e); }
-    try { await initUser(); } catch (e) { console.error("User init failed:", e); }
-    try { await loadFavs(); } catch (e) { console.error("Favorites load failed:", e); }
-    try { await loadNotes(); } catch (e) { console.error("Notes load failed:", e); }
-
-    try {
-      tickClock();
-      setInterval(tickClock, 1000);
-    } catch (e) { console.error("Clock load failed:", e); }
-
-    try { fetchJoke(); } catch (e) { console.error("Joke fetch failed:", e); }
-    try { loadWeather(); } catch (e) { console.error("Weather load failed:", e); }
-
-    try { setupAiDrawerListeners(); } catch (e) { console.error("AI Drawer listeners load failed:", e); }
+    try { setupDialogs(); } catch (e) { console.error('Dialog setup failed:', e); }
+    try { setupSpotlight(); } catch (e) { console.error('Spotlight failed:', e); }
+    try { tickClock(); setInterval(tickClock, 1000); } catch (e) { console.error('Clock failed:', e); }
+    try { await initUser(); } catch (e) { console.error('User init failed:', e); }
+    try { await loadFavs(); } catch (e) { console.error('Favorites load failed:', e); }
+    try { await loadNotes(); } catch (e) { console.error('Notes load failed:', e); }
+    try { fetchJoke(); } catch (e) { console.error('Joke fetch failed:', e); }
+    try { loadWeather(); } catch (e) { console.error('Weather load failed:', e); }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
