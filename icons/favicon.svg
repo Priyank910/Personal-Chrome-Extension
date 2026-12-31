@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <radialGradient id="tileBg" cx="50%" cy="22%" r="82%">
+      <stop offset="0%" stop-color="#222228"/>
+      <stop offset="56%" stop-color="#0B0B0E"/>
+      <stop offset="100%" stop-color="#040405"/>
+    </radialGradient>
+    <radialGradient id="orbHalo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.62)"/>
+      <stop offset="38%" stop-color="rgba(255,255,255,0.18)"/>
+      <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.28)"/>
+      <stop offset="100%" stop-color="rgba(255,255,255,0.06)"/>
+    </linearGradient>
+    <linearGradient id="arcGrad" x1="18%" y1="90%" x2="78%" y2="12%">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.16)"/>
+      <stop offset="52%" stop-color="rgba(255,255,255,0.88)"/>
+      <stop offset="100%" stop-color="#FFFFFF"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#tileBg)" stroke="url(#rim)" stroke-width="2.2"/>
+  <path d="M 27 84 A 37 37 0 0 1 101 84" stroke="rgba(255,255,255,0.14)" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M 27 84 A 37 37 0 0 1 82.5 52" stroke="url(#arcGrad)" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="82.5" cy="52" r="22" fill="url(#orbHalo)"/>
+  <circle cx="82.5" cy="52" r="8" fill="#FFFFFF"/>
+</svg>

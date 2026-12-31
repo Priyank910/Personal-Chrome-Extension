@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Aura — Personal New Tab",
-  "version": "2.1.0",
-  "description": "A premium, minimal, and futuristic personal new tab dashboard with greeting, clock, favorites, notes, jokes, weather, and an integrated AI assistant.",
+  "version": "3.0.0",
+  "description": "A minimal obsidian personal new tab with live orbital clock, weather, floating favorites dock, privacy-masked notes, and daily jokes.",
   "chrome_url_overrides": {
     "newtab": "newtab.html"
   },
@@ -11,8 +11,7 @@
   ],
   "host_permissions": [
     "https://wttr.in/*",
-    "https://v2.jokeapi.dev/*",
-    "https://openrouter.ai/*"
+    "https://v2.jokeapi.dev/*"
   ],
   "icons": {
     "16": "icons/icon16.png",

@@ -3,242 +3,268 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>New Tab — Aura</title>
-  <meta name="description" content="Aura — a personal futuristic digital sanctuary." />
+  <title>Aura</title>
+  <meta name="description" content="Aura — a minimal obsidian personal new tab." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@200;300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  <link rel="icon" type="image/svg+xml" href="icons/favicon.svg" />
   <link rel="icon" type="image/png" href="icons/icon16.png" sizes="16x16" />
   <link rel="icon" type="image/png" href="icons/icon48.png" sizes="48x48" />
   <link rel="icon" type="image/png" href="icons/icon128.png" sizes="128x128" />
 </head>
 <body>
+  <!-- Smooth ambient obsidian backdrop -->
+  <div class="bg-base" aria-hidden="true"></div>
+  <div class="bg-spotlight" aria-hidden="true"></div>
+  <div class="bg-vignette" aria-hidden="true"></div>
 
-  <!-- ═══ Background Layers ═══ -->
-  <canvas id="particle-canvas"></canvas>
-  <div class="aurora-layer">
-    <div class="aurora-blob a1"></div>
-    <div class="aurora-blob a2"></div>
-    <div class="aurora-blob a3"></div>
-  </div>
-  <div class="vignette"></div>
-  <div class="noise-overlay"></div>
-
-  <!-- ═══ Onboarding Modal ═══ -->
-  <div id="onboarding-overlay" class="modal-overlay hidden">
-    <div class="modal-card onboarding-card">
-      <div class="onboarding-star">✦</div>
-      <h2>Welcome to <span class="glow-text">Aura</span></h2>
-      <p class="modal-sub">Your personal digital cosmos awaits.</p>
-      <label for="onboarding-name">What's your name?</label>
-      <input type="text" id="onboarding-name" placeholder="Enter your name…" maxlength="24" autofocus />
-      <button id="onboarding-save" class="btn-accent">Enter the Cosmos</button>
-    </div>
-  </div>
-
-  <!-- ═══ Main Scene ═══ -->
-  <div class="scene">
-
-    <!-- Top Bar (Global across all views) -->
+  <div class="shell">
+    <!-- ═══ Floating Top Bar ═══ -->
     <header class="top-bar">
-      <div id="weather-pod" class="weather-pod">
-        <span id="weather-icon" class="w-icon">☁️</span>
-        <span id="weather-temp" class="w-temp">--°</span>
-        <span id="weather-city" class="w-city">Loading…</span>
+      <div id="weather-pod" class="weather-pod" title="Local weather">
+        <span id="weather-icon" class="weather-icon" aria-hidden="true"></span>
+        <span id="weather-temp" class="weather-temp">--°</span>
+        <span class="sep" aria-hidden="true">·</span>
+        <span id="weather-city" class="weather-city">Loading…</span>
       </div>
-      <button id="settings-btn" class="settings-btn" title="Settings" aria-label="Settings">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.32 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+
+      <button id="settings-btn" class="icon-btn" type="button" title="Settings" aria-label="Settings">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.32 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
       </button>
     </header>
 
-    <div class="views-wrapper">
-      <!-- ═══ View: Home ═══ -->
-      <div id="view-home" class="view view-home active">
-        <!-- Center Stage -->
-        <div class="center-stage" data-depth="1">
-          <div class="ambient-orb"></div>
+    <!-- ═══ Main Floating Stage ═══ -->
+    <main class="stage">
+      <!-- Floating Left Card: Notes -->
+      <aside class="float-panel notes-panel reveal" style="--i:1" aria-labelledby="notes-heading">
+        <div class="panel-head">
+          <div class="panel-title-wrap">
+            <h2 id="notes-heading" class="panel-title">Notes</h2>
+            <span id="notes-count" class="panel-count" aria-live="polite">0</span>
+          </div>
+          <div class="panel-tools">
+            <button id="toggle-mask-btn" class="mask-pill" type="button" title="Toggle note visibility" aria-pressed="true">
+              <span id="mask-icon" class="btn-svg" aria-hidden="true"></span>
+              <span id="mask-label">Masked</span>
+            </button>
+            <button id="add-note-btn" class="icon-btn icon-btn-sm" type="button" title="New Note" aria-label="New Note">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
 
-          <p id="greeting" class="greeting reveal" style="--d:1">Good Evening,</p>
-          <h1 id="hero-name" class="hero-name reveal" style="--d:2">Welcome</h1>
+        <div id="notes-list" class="notes-list" role="list"></div>
 
-          <div class="clock-core reveal" style="--d:3">
+        <div id="notes-empty" class="empty-state hidden">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="9" y1="13" x2="15" y2="13"></line>
+            <line x1="9" y1="17" x2="13" y2="17"></line>
+          </svg>
+          <p>No notes saved yet.</p>
+          <button id="notes-empty-add" class="mask-pill" type="button">New note</button>
+        </div>
+      </aside>
+
+      <!-- Center: Delicate Time Arc, Greeting, Clock, Search -->
+      <section class="center-core" aria-label="Clock and search">
+        <div class="time-hero reveal" style="--i:0">
+          <!-- Minimal ultra-fine orbital day progress arc -->
+          <svg id="solar-arc" class="solar-arc" viewBox="0 0 540 270" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="arcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="rgba(255,255,255,0.06)" />
+                <stop offset="100%" stop-color="rgba(255,255,255,0.62)" />
+              </linearGradient>
+              <radialGradient id="dotGlow">
+                <stop offset="0%" stop-color="rgba(255,255,255,0.55)" />
+                <stop offset="100%" stop-color="rgba(255,255,255,0)" />
+              </radialGradient>
+            </defs>
+            <path d="M 48 250 A 222 222 0 0 1 492 250" stroke="rgba(255,255,255,0.065)" stroke-width="1" />
+            <path id="arc-progress" d="M 48 250 A 222 222 0 0 1 492 250" stroke="url(#arcGrad)" stroke-width="1.35" stroke-linecap="round" />
+            <circle id="arc-marker-halo" cx="270" cy="28" r="16" fill="url(#dotGlow)" />
+            <circle id="arc-marker" cx="270" cy="28" r="3" fill="#FFFFFF" />
+          </svg>
+
+          <p class="hero-greeting">
+            <span id="greeting">Good Night,</span>
+            <strong id="hero-name">Welcome</strong>
+          </p>
+
+          <div class="clock-row">
             <span id="clock-hm" class="clock-hm">00:00</span>
             <div class="clock-side">
               <span id="clock-sec" class="clock-sec">00</span>
               <span id="clock-ampm" class="clock-ampm">AM</span>
             </div>
           </div>
-          <div class="clock-meta reveal" style="--d:4">
-            <span id="day-name">Friday</span>
-            <span class="meta-dot">·</span>
-            <span id="full-date">29 May 2026</span>
-          </div>
 
-          <!-- Search (Comet Style Merged AI / Web) -->
-          <div class="search-dock reveal" style="--d:5">
-            <div class="search-bar">
-              <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <input type="text" id="search-input" class="search-input" placeholder="Search your universe or ask AI…" autocomplete="off" />
-              <kbd class="search-hint">↵</kbd>
-            </div>
-            <div id="search-results" class="search-dropdown hidden"></div>
+          <div class="clock-meta">
+            <span id="day-name">Thursday</span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span id="full-date">31 December 2026</span>
+            <span class="sep phase-sep" aria-hidden="true">·</span>
+            <span id="arc-phase-label" class="phase-pill">Night 33%</span>
           </div>
         </div>
 
-        <!-- Favorites Belt -->
-        <div class="favorites-belt reveal" style="--d:6" data-depth="0.5">
-          <div id="favorites-track" class="favorites-track">
-            <!-- JS renders favorites here -->
+        <div class="search-dock reveal" style="--i:2">
+          <div class="search-bar" role="search">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="text"
+              id="search-input"
+              class="search-input"
+              placeholder="Search Google or favorites…"
+              autocomplete="off"
+              aria-label="Search Google or favorites"
+              aria-expanded="false"
+              aria-controls="search-results"
+            />
+            <kbd class="search-hint" aria-hidden="true">/</kbd>
           </div>
+          <div id="search-results" class="search-dropdown hidden" role="listbox"></div>
+        </div>
+      </section>
+
+      <!-- Floating Right Card: Daily Joke -->
+      <aside class="float-panel joke-panel reveal" style="--i:1" aria-labelledby="joke-heading">
+        <div class="panel-head">
+          <h2 id="joke-heading" class="panel-title">Daily Joke</h2>
+          <button id="joke-refresh" class="icon-btn icon-btn-sm" type="button" title="New joke" aria-label="Refresh joke">
+            <svg class="refresh-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+          </button>
         </div>
 
-        <!-- Home Panels Container -->
-        <div class="home-panels-container" data-depth="0.3">
-          <!-- Notes Panel -->
-          <div class="dock-panel notes-panel reveal" style="--d:7">
-            <div class="panel-accent notes-accent"></div>
-            <div class="panel-header">
-              <h2 class="panel-title">Notes</h2>
-              <button id="add-note-btn" class="panel-btn" title="New Note">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              </button>
-            </div>
-            <div id="notes-list" class="notes-list"></div>
-            <div id="notes-empty" class="empty-state hidden">
-              <span class="empty-glyph">📝</span>
-              <p>No notes yet. Create one.</p>
-            </div>
-          </div>
+        <div id="joke-content" class="joke-content">
+          <p id="joke-setup" class="joke-setup">Loading a joke…</p>
+          <p id="joke-punchline" class="joke-punchline"></p>
+        </div>
 
-          <!-- Joke Panel -->
-          <div class="dock-panel joke-panel reveal" style="--d:8">
-            <div class="panel-accent joke-accent"></div>
-            <div class="panel-header">
-              <h2 class="panel-title">Daily Joke</h2>
-              <button id="joke-refresh" class="panel-btn" title="Refresh Joke">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-              </button>
-            </div>
-            <div id="joke-content" class="joke-content">
-              <div class="joke-deco">&ldquo;</div>
-              <p id="joke-setup" class="joke-setup">Loading a joke…</p>
-              <p id="joke-punchline" class="joke-punchline"></p>
-            </div>
-          </div>
+        <div class="joke-foot">
+          <span id="joke-category" class="joke-category">Daily</span>
+        </div>
+      </aside>
+    </main>
+
+    <!-- ═══ Floating Bottom Favorites Dock ═══ -->
+    <nav class="dock-wrap reveal" style="--i:3" aria-label="Favorites">
+      <div id="favorites-track" class="favorites-dock"></div>
+    </nav>
+  </div>
+
+  <!-- ═══ Toast ═══ -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- ═══ Onboarding Dialog ═══ -->
+  <dialog id="onboarding-dialog" class="aura-dialog" closedby="none" aria-labelledby="onboarding-title">
+    <form id="onboarding-form" class="dialog-body onboarding-body" method="dialog">
+      <div class="onboarding-dot" aria-hidden="true"></div>
+      <h1 id="onboarding-title">Welcome to Aura</h1>
+      <p class="dialog-sub">Set your name to personalize this new tab.</p>
+      <label class="field-label" for="onboarding-name">Your name</label>
+      <input type="text" id="onboarding-name" class="field-input" placeholder="Priyank" maxlength="24" autofocus />
+      <button id="onboarding-save" class="btn-primary" type="submit">Continue</button>
+    </form>
+  </dialog>
+
+  <!-- ═══ Add / Edit Favorite Dialog ═══ -->
+  <dialog id="fav-dialog" class="aura-dialog" closedby="any" aria-labelledby="fav-dialog-title">
+    <form id="fav-form" class="dialog-body" method="dialog">
+      <div class="dialog-head">
+        <h1 id="fav-dialog-title">Add Favorite</h1>
+        <button type="button" class="icon-btn icon-btn-sm" data-close-dialog="fav-dialog" aria-label="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <label class="field-label" for="fav-name-input">Name</label>
+      <input type="text" id="fav-name-input" class="field-input" placeholder="GitHub" maxlength="30" autofocus />
+      <label class="field-label" for="fav-url-input">URL</label>
+      <input type="url" id="fav-url-input" class="field-input" placeholder="https://github.com" />
+      <p id="fav-error" class="field-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="fav-cancel-btn" type="button" class="btn-ghost">Cancel</button>
+        <button id="fav-save-btn" type="submit" class="btn-primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ═══ Note Editor Dialog ═══ -->
+  <dialog id="note-dialog" class="aura-dialog note-dialog" closedby="any" aria-labelledby="note-dialog-title">
+    <form id="note-form" class="dialog-body" method="dialog">
+      <div class="dialog-head">
+        <h1 id="note-dialog-title">New Note</h1>
+        <div class="dialog-head-tools">
+          <button id="note-modal-copy" type="button" class="mask-pill hidden" title="Copy note content">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            <span>Copy</span>
+          </button>
+          <button type="button" class="icon-btn icon-btn-sm" data-close-dialog="note-dialog" aria-label="Close">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
         </div>
       </div>
-
-    </div>
-
-  </div>
-
-  <!-- ═══ Add / Edit Favorite Modal ═══ -->
-  <div id="fav-modal-overlay" class="modal-overlay hidden">
-    <div class="modal-card">
-      <h3 id="fav-modal-title">Add Favorite</h3>
-      <label for="fav-name-input">Name</label>
-      <input type="text" id="fav-name-input" placeholder="YouTube" maxlength="30" />
-      <label for="fav-url-input">URL</label>
-      <input type="url" id="fav-url-input" placeholder="https://youtube.com" />
-      <div class="modal-actions">
-        <button id="fav-modal-cancel" class="btn-ghost">Cancel</button>
-        <button id="fav-modal-save" class="btn-accent">Save</button>
+      <label class="field-label" for="note-title-input">Title</label>
+      <input type="text" id="note-title-input" class="field-input" placeholder="API key or quick note…" maxlength="60" autofocus />
+      <label class="field-label" for="note-body-input">Content</label>
+      <textarea id="note-body-input" class="field-textarea" placeholder="Paste a key, command, or note…" rows="6"></textarea>
+      <p id="note-meta-info" class="field-meta"></p>
+      <div class="dialog-actions">
+        <button id="note-delete-btn" type="button" class="btn-danger hidden">Delete</button>
+        <span class="dialog-spacer"></span>
+        <button id="note-cancel-btn" type="button" class="btn-ghost">Cancel</button>
+        <button id="note-save-btn" type="submit" class="btn-primary">Save</button>
       </div>
-    </div>
-  </div>
+    </form>
+  </dialog>
 
-  <!-- ═══ Note Editor Modal ═══ -->
-  <div id="note-modal-overlay" class="modal-overlay hidden">
-    <div class="modal-card note-modal-card">
-      <h3 id="note-modal-title">New Note</h3>
-      <label for="note-title-input">Title</label>
-      <input type="text" id="note-title-input" placeholder="Meeting notes…" maxlength="60" />
-      <label for="note-body-input">Content</label>
-      <textarea id="note-body-input" placeholder="Write something…" rows="6"></textarea>
-      <div class="modal-actions">
-        <button id="note-modal-delete" class="btn-danger hidden">Delete</button>
-        <span class="modal-spacer"></span>
-        <button id="note-modal-cancel" class="btn-ghost">Cancel</button>
-        <button id="note-modal-save" class="btn-accent">Save</button>
+  <!-- ═══ Settings Dialog ═══ -->
+  <dialog id="settings-dialog" class="aura-dialog" closedby="any" aria-labelledby="settings-dialog-title">
+    <form id="settings-form" class="dialog-body" method="dialog">
+      <div class="dialog-head">
+        <h1 id="settings-dialog-title">Settings</h1>
+        <button type="button" class="icon-btn icon-btn-sm" data-close-dialog="settings-dialog" aria-label="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
       </div>
-    </div>
-  </div>
+      <label class="field-label" for="settings-name">Display Name</label>
+      <input type="text" id="settings-name" class="field-input" placeholder="Your name" maxlength="24" autofocus />
 
-  <!-- ═══ Settings Modal ═══ -->
-  <div id="settings-modal-overlay" class="modal-overlay hidden">
-    <div class="modal-card">
-      <h3>Settings</h3>
-
-      <label for="settings-name">Your Name</label>
-      <input type="text" id="settings-name" placeholder="Your name" maxlength="24" />
-
-      <!-- OpenRouter API settings -->
-      <label for="settings-ai-model">Selected AI Model</label>
-      <select id="settings-ai-model" class="modal-select">
-        <option value="google/gemini-2.5-flash">Gemini 2.5 Flash</option>
-        <option value="google/gemini-2.5-pro">Gemini 2.5 Pro</option>
-        <option value="meta-llama/llama-3-8b-instruct">Llama 3 8B</option>
-        <option value="meta-llama/llama-3.1-70b-instruct">Llama 3.1 70B</option>
-        <option value="anthropic/claude-3.5-sonnet">Claude 3.5 Sonnet</option>
-        <option value="deepseek/deepseek-chat">DeepSeek V3</option>
-        <option value="mistralai/mistral-7b-instruct">Mistral 7B</option>
-        <option value="custom">Custom Model...</option>
-      </select>
-
-      <div id="custom-model-container" class="hidden-field">
-        <label for="settings-custom-model">Custom OpenRouter Model ID</label>
-        <input type="text" id="settings-custom-model" placeholder="e.g., openai/gpt-4o-mini" />
+      <div class="setting-row">
+        <div>
+          <div class="setting-name">Mask notes by default</div>
+          <div class="setting-desc">Keeps API keys and note previews hidden until revealed.</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="settings-mask-default" />
+          <span class="switch-track"></span>
+        </label>
       </div>
 
-      <label for="settings-or-key">OpenRouter API Key (Optional)</label>
-      <input type="password" id="settings-or-key" placeholder="Enter API Key (fallback to default)" />
+      <p class="storage-note">Notes and favorites stay stored locally in Chrome.</p>
 
-      <div class="modal-actions">
-        <button id="settings-cancel" class="btn-ghost">Cancel</button>
-        <button id="settings-save" class="btn-accent">Save</button>
+      <div class="dialog-actions">
+        <button id="settings-cancel-btn" type="button" class="btn-ghost">Cancel</button>
+        <button id="settings-save-btn" type="submit" class="btn-primary">Save</button>
       </div>
-    </div>
-  </div>
-
-  <!-- ═══ Slide-out AI Assistant Drawer (Comet Style) ═══ -->
-  <div id="ai-drawer" class="ai-drawer hidden-drawer">
-    <div class="ai-drawer-header">
-      <div class="ai-drawer-title">
-        <span>✦</span> Aura AI
-      </div>
-      <div class="ai-drawer-actions">
-        <button id="ai-clear-btn" class="panel-btn" title="Clear Chat">🗑️</button>
-        <button id="ai-close-btn" class="panel-btn" title="Close AI Panel">✕</button>
-      </div>
-    </div>
-
-    <div class="ai-model-selector-bar">
-      <select id="ai-drawer-model-select" class="ai-model-select-dropdown">
-        <option value="google/gemini-2.5-flash">Gemini 2.5 Flash</option>
-        <option value="google/gemini-2.5-pro">Gemini 2.5 Pro</option>
-        <option value="meta-llama/llama-3-8b-instruct">Llama 3 8B</option>
-        <option value="meta-llama/llama-3.1-70b-instruct">Llama 3.1 70B</option>
-        <option value="anthropic/claude-3.5-sonnet">Claude 3.5 Sonnet</option>
-        <option value="deepseek/deepseek-chat">DeepSeek V3</option>
-        <option value="mistralai/mistral-7b-instruct">Mistral 7B</option>
-        <option value="custom">Custom Model...</option>
-      </select>
-    </div>
-
-    <div id="ai-chat-messages" class="ai-chat-messages">
-      <div class="ai-message system">
-        Greetings Traveler. I am Aura AI. Select a model, type a prompt, or run an AI query from search to stream insights.
-      </div>
-    </div>
-
-    <div class="ai-chat-input-area">
-      <textarea id="ai-chat-input" placeholder="Query the cosmos…" rows="1"></textarea>
-      <button id="ai-chat-send" class="btn-chat-send" title="Send Query">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-      </button>
-    </div>
-  </div>
+    </form>
+  </dialog>
 
   <script src="script.js"></script>
 </body>
