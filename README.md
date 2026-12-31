@@ -1,183 +1,85 @@
-# 🚀 Personal Chrome Extension
+# Aura
 
-A custom Chrome Extension that transforms the default new tab page into a personalized productivity dashboard.
-
-The extension combines useful daily tools such as a live clock, personalized greetings, quick-access links, notes, and entertaining content into a clean and visually engaging interface.
+A minimal obsidian Chrome New Tab extension (`Manifest V3`) that turns every new tab into a fast, calm personal launchpad—with zero bloat and local-only storage.
 
 ---
 
-## ✨ Features
+## Features
 
-### 🕒 Live Clock
-
-* Real-time clock updates
-* Displays hours, minutes, and seconds
-* Dynamic time display
-
-### 👋 Smart Greetings
-
-* Personalized greeting messages
-* Time-based greetings
-* Interactive welcome experience
-
-### 🔗 Favorite Links
-
-* Quick access to frequently used websites
-* Personal bookmark shortcuts
-* Improved browsing productivity
-
-### 📝 Notes Section
-
-* Save quick reminders
-* Daily note-taking
-* Personal productivity support
-
-### 😂 Joke Section
-
-* Fun and engaging content
-* Dynamic joke display
-* Better browsing experience
-
-### 🎨 UI Enhancements
-
-* Smooth animations
-* Interactive visual effects
-* Modern dashboard design
-* Custom new tab experience
+- **Obsidian Minimal UI** — Deep black canvas (`#050506`), translucent floating glass cards, subtle pointer-following ambient spotlight, and `Albert Sans` + `JetBrains Mono` typography.
+- **Live Clock & Orbital Day/Night Arc** — Real-time tabular clock with seconds, AM/PM, date, time-aware greeting, and a thin progress arc tracking daylight (`06:00–18:00`) and night (`18:00–06:00`).
+- **Command Search** — Press `/` from anywhere to focus search. Instantly filters saved favorites with keyboard navigation or searches Google on `Enter`.
+- **Floating Favorites Dock** — Centered glass dock with website favicons, smooth hover lift, plus quick add, edit, and remove actions.
+- **Privacy-Masked Notes** — Create, edit, and store quick notes or API keys locally in `chrome.storage.local`:
+  - Masked by default behind segmented redaction bars (`aura_notes_masked`)
+  - Per-note reveal/hide eye toggle
+  - One-click **Copy** (works even while masked) with toast confirmation
+  - Two-step **Delete → Confirm delete** safeguard
+- **Local Weather** — Geolocation weather via `wttr.in` with IP fallback and 15-minute local caching.
+- **Daily Joke** — Fresh jokes from `JokeAPI v2` (with safe local fallbacks), blur-to-sharp punchline reveal, and one-click refresh.
+- **Settings & Onboarding** — First-run name setup, display name editing, and default note-masking preference using accessible native `<dialog>` modals.
+- **Custom Branding** — Minimal obsidian orbital favicon (`icons/favicon.svg`) plus crisp `16px`, `48px`, and `128px` PNG extension icons.
 
 ---
 
-## 🛠 Tech Stack
+## Privacy & Storage
 
-### Frontend
+All data stays strictly local in your browser via `chrome.storage.local` (with a `localStorage` fallback when previewing standalone):
 
-* HTML5
-* CSS3
-* JavaScript
-
-### Browser Platform
-
-* Google Chrome Extension API
-* Manifest Configuration
+| Key | Purpose |
+| --- | --- |
+| `aura_user` | Display name used in the greeting |
+| `aura_favs` | Saved favorites (`name`, `url`) |
+| `aura_notes` | Saved notes (`id`, `title`, `body`, `cr`, `up`) |
+| `aura_notes_masked` | Default masked/visible preference for notes |
+| `cache_weather_cache` / `cache_weather_cache_ip` | 15-minute weather response cache |
 
 ---
 
-## 📂 Project Structure
+## Tech Stack
 
-```bash
+- **HTML5 / CSS3 / Vanilla JavaScript** (no framework or build step)
+- **Chrome Extensions Manifest V3** (`chrome_url_overrides`, `storage`)
+- **APIs**: `wttr.in` (weather), `v2.jokeapi.dev` (daily jokes), Google Fonts (`Albert Sans`, `JetBrains Mono`)
+
+---
+
+## Project Structure
+
+```text
 Personal-Chrome-Extension/
-│
-├── manifest.json
-├── newtab.html
-├── script.js
-└── style.css
+├── manifest.json       # Chrome Manifest V3 config (v3.0.0)
+├── newtab.html         # Main new tab markup and native <dialog> modals
+├── style.css           # Obsidian Minimal design tokens, glass layout & motion
+├── script.js           # Clock, orbital arc, search, favorites, masked notes, weather & jokes
+└── icons/
+    ├── favicon.svg     # Vector orbital mark
+    ├── icon16.png
+    ├── icon48.png
+    └── icon128.png
 ```
 
 ---
 
-## 🚀 Installation
+## Installation
 
-### Download Repository
+1. Clone this repository:
+   ```bash
+   git clone https://github.com/Priyank910/Personal-Chrome-Extension.git
+   ```
+2. Open `chrome://extensions/` in Chrome.
+3. Enable **Developer mode** (top-right toggle).
+4. Click **Load unpacked** and select the cloned project folder.
+5. Open a new tab to launch **Aura**.
 
-```bash
-git clone https://github.com/Priyank910/Personal-Chrome-Extension.git
-```
-
-### Open Chrome Extensions
-
-Navigate to:
-
-```text
-chrome://extensions/
-```
-
-### Enable Developer Mode
-
-Turn on:
-
-```text
-Developer Mode
-```
-
-### Load Extension
-
-1. Click **Load unpacked**
-2. Select the project folder
-3. Open a new tab
-
-The custom dashboard will automatically replace the default new tab page.
+> **Updating:** Reload **Aura — Personal New Tab** from `chrome://extensions/`. All locally stored notes and favorites remain preserved.
 
 ---
 
-## 🎯 Features Overview
+## Author
 
-### Live Dashboard
+**Priyank Chavda** — [@Priyank910](https://github.com/Priyank910)
 
-The extension displays useful information immediately when opening a new tab.
-
-### Productivity Tools
-
-* Notes
-* Quick Links
-* Time Tracking
-
-### User Experience
-
-* Smooth animations
-* Dynamic updates
-* Clean interface
-
----
-
-## 📚 Learning Outcomes
-
-* Chrome Extension Development
-* Browser APIs
-* JavaScript DOM Manipulation
-* Event Handling
-* Frontend UI Development
-* Productivity Tool Design
-
----
-
-## 🚀 Future Improvements
-
-* Weather Widget
-* To-Do List
-* Calendar Integration
-* Google Tasks Sync
-* Motivational Quotes
-* Dark / Light Themes
-* Search Bar Integration
-* Custom Background Images
-* User Preferences Storage
-
----
-
-## 📸 Screenshots
-
-Add screenshots for:
-
-### New Tab Dashboard
-
-### Notes Section
-
-### Favorite Links
-
-### Live Clock
-
-### Greeting Interface
-
----
-
-## 👨‍💻 Author
-
-Priyank Chavda
-
-GitHub: https://github.com/Priyank910
-
----
-
-## 📄 License
+## License
 
 MIT License
