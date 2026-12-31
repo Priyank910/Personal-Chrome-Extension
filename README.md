@@ -2,6 +2,8 @@
 
 A minimal obsidian Chrome New Tab extension (`Manifest V3`) that turns every new tab into a fast, calm personal launchpad—with zero bloat and local-only storage.
 
+![Aura New Tab — Obsidian Minimal (Masked Notes)](assets/aura-masked.png)
+
 ---
 
 ## Features
@@ -36,6 +38,14 @@ All data stays strictly local in your browser via `chrome.storage.local` (with a
 
 ---
 
+## Screenshots
+
+| Masked Notes (Default) | Notes Revealed |
+| --- | --- |
+| ![Aura New Tab with masked notes](assets/aura-masked.png) | ![Aura New Tab with revealed notes](assets/aura-revealed.png) |
+
+---
+
 ## Tech Stack
 
 - **HTML5 / CSS3 / Vanilla JavaScript** (no framework or build step)
@@ -52,6 +62,9 @@ Personal-Chrome-Extension/
 ├── newtab.html         # Main new tab markup and native <dialog> modals
 ├── style.css           # Obsidian Minimal design tokens, glass layout & motion
 ├── script.js           # Clock, orbital arc, search, favorites, masked notes, weather & jokes
+├── assets/
+│   ├── aura-masked.png
+│   └── aura-revealed.png
 └── icons/
     ├── favicon.svg     # Vector orbital mark
     ├── icon16.png
